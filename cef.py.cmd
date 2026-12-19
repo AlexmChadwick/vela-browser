@@ -502,7 +502,7 @@ def _clear_cef_cache():
     local_app_data = os.environ.get("LOCALAPPDATA", "")
     if not local_app_data:
         return
-    cache_dir = Path(local_app_data) / "Kagi" / "Orion" / "cef_cache"
+    cache_dir = Path(local_app_data) / "Vela" / "cef_cache"
     if cache_dir.exists():
         print(f"Removing CEF cache: {cache_dir}")
         shutil.rmtree(cache_dir)

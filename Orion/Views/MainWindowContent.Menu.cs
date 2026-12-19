@@ -23,7 +23,6 @@ namespace Orion
             var orion = new MenuFlyoutSubItem { Text = "Vela" };
             orion.Items.Add(new MenuFlyoutItem { Text = "About Vela..." });
             ((MenuFlyoutItem)orion.Items[^1]).Click += About_Click;
-            orion.Items.Add(Disabled(new MenuFlyoutItem { Text = "Get Vela+" }));
             orion.Items.Add(new MenuFlyoutSeparator());
             orion.Items.Add(new MenuFlyoutItem { Text = "Popular Extensions..." });
             ((MenuFlyoutItem)orion.Items[^1]).Click += PopularExtensions_Click;

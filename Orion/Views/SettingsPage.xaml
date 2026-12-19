@@ -74,11 +74,6 @@
                         <FontIcon Glyph="&#xE15E;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem Content="Plus" Tag="Plus">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE710;" />
-                    </NavigationViewItem.Icon>
-                </NavigationViewItem>
                 <NavigationViewItemSeparator />
                 <NavigationViewItem Content="Extensions" Tag="Extensions">
                     <NavigationViewItem.Icon>
@@ -1808,71 +1803,6 @@
                     </StackPanel>
                 </ScrollViewer>
 
-                <!--  Plus Content  -->
-                <ScrollViewer x:Name="PlusContent" Visibility="Collapsed">
-                    <StackPanel
-                        MaxWidth="620"
-                        HorizontalAlignment="Center"
-                        Spacing="0">
-                        <TextBlock
-                            Margin="0,0,0,20"
-                            FontSize="24"
-                            FontWeight="SemiBold"
-                            Text="Vela+" />
-
-                        <Grid ColumnSpacing="12" RowSpacing="10">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="200" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-
-                            <!--  Row 0: Status  -->
-                            <TextBlock
-                                Grid.Row="0"
-                                Grid.Column="0"
-                                HorizontalAlignment="Right"
-                                VerticalAlignment="Center"
-                                Text="Status:" />
-                            <TextBlock
-                                x:Name="PlusStatusText"
-                                Grid.Row="0"
-                                Grid.Column="1"
-                                VerticalAlignment="Center"
-                                Text="Not subscribed" />
-
-                            <!--  Row 1: Separator  -->
-                            <Border
-                                Grid.Row="1"
-                                Grid.Column="0"
-                                Grid.ColumnSpan="2"
-                                Height="1"
-                                Margin="0,8"
-                                Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
-
-                            <!--  Row 2: Features  -->
-                            <TextBlock
-                                Grid.Row="2"
-                                Grid.Column="0"
-                                Margin="0,6,0,0"
-                                HorizontalAlignment="Right"
-                                VerticalAlignment="Top"
-                                Text="Features:" />
-                            <StackPanel
-                                Grid.Row="2"
-                                Grid.Column="1"
-                                Spacing="8">
-                                <TextBlock Text="Vela+ unlocks premium features including advanced content blockers, sync across unlimited devices, and more." TextWrapping="Wrap" />
-                                <HyperlinkButton Content="Learn more about Vela+" NavigateUri="https://browser.kagi.com/orionplus.html" />
-                            </StackPanel>
-                        </Grid>
-                    </StackPanel>
-                </ScrollViewer>
-
                 <!--  About Content  -->
                 <StackPanel
                     x:Name="AboutContent"
@@ -1891,7 +1821,7 @@
                         Text="Vela Browser" />
                     <TextBlock x:Name="AboutVersionText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="A WebKit-based browser for Windows" />
-                    <HyperlinkButton Content="Visit Website" NavigateUri="https://github.com/alexmchadwick/vela" />
+                    <HyperlinkButton Content="Visit Website" NavigateUri="https://github.com/AlexmChadwick/vela-browser" />
                 </StackPanel>
 
                 <!--  Profiles Content  -->

@@ -85,7 +85,6 @@ namespace Orion
                 WebsitesGrid.Visibility = Visibility.Collapsed;
                 AdvancedContent.Visibility = Visibility.Collapsed;
                 ExtensionsContent.Visibility = Visibility.Collapsed;
-                PlusContent.Visibility = Visibility.Collapsed;
                 AboutContent.Visibility = Visibility.Collapsed;
                 ProfilesContent.Visibility = Visibility.Collapsed;
 
@@ -133,9 +132,6 @@ namespace Orion
                     case "Extensions":
                         ExtensionsContent.Visibility = Visibility.Visible;
                         LoadExtensionsSettings();
-                        break;
-                    case "Plus":
-                        PlusContent.Visibility = Visibility.Visible;
                         break;
                     case "About":
                         AboutVersionText.Text = "Version: " + OrionBackend.GetOrionVersion();
