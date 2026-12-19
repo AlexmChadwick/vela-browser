@@ -74,6 +74,16 @@ technically feasible and tested, and an honest list of what isn't.
   merge windows, close window / all windows / tabs to the left / tree,
   suspend. Engine adapters are in `OrionBackend/forwarding_engine.h`. Check
   the tab template layout visually (`OrionTabViewItem` audio button column).
+- Edit menu (WebKit `WKPageExecuteCommandForTesting`, CEF frame commands),
+  copy URL / as Markdown, use selection for find, Open File, default-browser
+  registration (HKCU ProgId `VelaHTML`, `ms-settings:defaultapps` deep link)
+  plus command-line/activation URL handling, Reset Vela (new core call
+  `delete_settings_matching`, engine `clearWebsiteData`), one shared C#
+  JavaScript-dialog path for both engines (CEF `CefJSDialogHandler`;
+  WebKit beforeunload not covered), spell-check on Blink only (WebKit's
+  Windows `TextChecker` is a stub upstream). Verify: OrionCodeGen picks up
+  the new `ContextMenuRequest` fields, Edit commands while focus is in XAML,
+  packaged-app activation.
 
 ## In progress (feature agents, worktrees on the Mac)
 
@@ -82,7 +92,6 @@ technically feasible and tested, and an honest list of what isn't.
 | Zoom, print (incl. WebKit), export as PDF, screenshots | Opus | running |
 | Private windows (ephemeral data, both engines) | Opus | running |
 | Address-bar suggestions / autocomplete | Sonnet | running |
-| Edit menu, copy URL/markdown, open file, default browser, Reset, Blink JS dialogs, spell-check | Sonnet | running |
 | Permissions: geolocation, notifications, WebKit camera/mic | Opus | running |
 | WebExtensions on WebKit (content scripts, messaging, background, popups, APIs) | Opus | running |
 
