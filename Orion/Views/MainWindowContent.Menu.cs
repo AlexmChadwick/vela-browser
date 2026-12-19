@@ -20,10 +20,10 @@ namespace Orion
             var menu = new MenuFlyout { Placement = FlyoutPlacementMode.BottomEdgeAlignedRight };
 
             // --- Orion ---
-            var orion = new MenuFlyoutSubItem { Text = "Orion" };
-            orion.Items.Add(new MenuFlyoutItem { Text = "About Orion..." });
+            var orion = new MenuFlyoutSubItem { Text = "Vela" };
+            orion.Items.Add(new MenuFlyoutItem { Text = "About Vela..." });
             ((MenuFlyoutItem)orion.Items[^1]).Click += About_Click;
-            orion.Items.Add(Disabled(new MenuFlyoutItem { Text = "Get Orion+" }));
+            orion.Items.Add(Disabled(new MenuFlyoutItem { Text = "Get Vela+" }));
             orion.Items.Add(new MenuFlyoutSeparator());
             orion.Items.Add(new MenuFlyoutItem { Text = "Popular Extensions..." });
             ((MenuFlyoutItem)orion.Items[^1]).Click += PopularExtensions_Click;
@@ -33,17 +33,17 @@ namespace Orion
             ((MenuFlyoutItem)orion.Items[^1]).Click += Settings_Click;
             orion.Items.Add(Disabled(new MenuFlyoutItem { Text = "Settings for This Website...", KeyboardAcceleratorTextOverride = "Ctrl+Alt+," }));
             orion.Items.Add(new MenuFlyoutSeparator());
-            orion.Items.Add(new MenuFlyoutItem { Text = "Reset Orion...", KeyboardAcceleratorTextOverride = "Shift+Ctrl+Backspace" });
+            orion.Items.Add(new MenuFlyoutItem { Text = "Reset Vela...", KeyboardAcceleratorTextOverride = "Shift+Ctrl+Backspace" });
             ((MenuFlyoutItem)orion.Items[^1]).Click += (s, e) => ResetWindow.Show();
             var services = new MenuFlyoutSubItem { Text = "Services" };
             orion.Items.Add(services);
             orion.Items.Add(new MenuFlyoutSeparator());
             // not sure if we will be able to implement these window-management related things on windows
-            orion.Items.Add(Disabled(new MenuFlyoutItem { Text = "Hide Orion", KeyboardAcceleratorTextOverride = "Ctrl+H" }));
+            orion.Items.Add(Disabled(new MenuFlyoutItem { Text = "Hide Vela", KeyboardAcceleratorTextOverride = "Ctrl+H" }));
             orion.Items.Add(Disabled(new MenuFlyoutItem { Text = "Hide Others", KeyboardAcceleratorTextOverride = "Ctrl+Alt+H" }));
             orion.Items.Add(Disabled(new MenuFlyoutItem { Text = "Show All" }));
             orion.Items.Add(new MenuFlyoutSeparator());
-            orion.Items.Add(new MenuFlyoutItem { Text = "Quit Orion", KeyboardAcceleratorTextOverride = ShortcutText("Exit") });
+            orion.Items.Add(new MenuFlyoutItem { Text = "Quit Vela", KeyboardAcceleratorTextOverride = ShortcutText("Exit") });
             ((MenuFlyoutItem)orion.Items[^1]).Click += (s, e) => RequestExitAll(quitAllProfiles: true);
             menu.Items.Add(orion);
 
@@ -594,11 +594,11 @@ namespace Orion
 
             // --- Help ---
             var help = new MenuFlyoutSubItem { Text = "Help" };
-            help.Items.Add(Disabled(new MenuFlyoutItem { Text = "Orion Help" }));
+            help.Items.Add(Disabled(new MenuFlyoutItem { Text = "Vela Help" }));
             help.Items.Add(Disabled(new MenuFlyoutItem { Text = "Troubleshoot Website Issues" }));
             help.Items.Add(new MenuFlyoutSeparator());
-            help.Items.Add(Disabled(new MenuFlyoutItem { Text = "Orion Feedback" }));
-            help.Items.Add(Disabled(new MenuFlyoutItem { Text = "Orion Discord" }));
+            help.Items.Add(Disabled(new MenuFlyoutItem { Text = "Vela Feedback" }));
+            help.Items.Add(Disabled(new MenuFlyoutItem { Text = "Vela Discord" }));
             help.Items.Add(Disabled(new MenuFlyoutItem { Text = "Copy Debug Info to Clipboard" }));
             help.Items.Add(new MenuFlyoutSeparator());
             help.Items.Add(Disabled(new MenuFlyoutItem { Text = "Release Notes" }));

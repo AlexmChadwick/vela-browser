@@ -30,7 +30,7 @@
     <GenerateTestArtifacts>True</GenerateTestArtifacts>
     <AppxBundlePlatforms>x64</AppxBundlePlatforms>
     <HoursBetweenUpdateChecks>0</HoursBetweenUpdateChecks>
-    <PackageCertificateThumbprint>2A7FC534579A8468383EF354AB882EAD4184805D</PackageCertificateThumbprint>
+    <PackageCertificateThumbprint>5727C5D6D83E0E9B71C3F253FB045DAD737D10B8</PackageCertificateThumbprint>
   </PropertyGroup>
   <ItemGroup>
     <AppxManifest Include="Package.appxmanifest">
@@ -47,7 +47,7 @@
     <Content Include="Images\Wide310x150Logo.scale-200.png" />
     <None Include="OrionPackage_TemporaryKey.pfx" />
   </ItemGroup>
-  <!-- Map the wapproj configuration to Orion's packaged configuration -->
+  <!-- Map the wapproj configuration to Vela's packaged configuration -->
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
     <OrionConfiguration>Release-Packaged</OrionConfiguration>
     <AppxBundle>Always</AppxBundle>

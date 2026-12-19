@@ -5,7 +5,7 @@ State as of 2026-09. Companion to the storage-layout section in `CLAUDE.md`.
 ## Layout
 
 ```
-%LOCALAPPDATA%\com.kagi.orion\data\
+%LOCALAPPDATA%\io.github.alexmchadwick.vela\data\
   orion.db                     Common (cross-profile) DB — OrionBackend-owned
   Profiles\<id>\profile.db     Per-profile core-module DB (WAL)
   webkit\Profiles\<uuid>\      Engine site data (uuid derives from
@@ -21,7 +21,7 @@ State as of 2026-09. Companion to the storage-layout section in `CLAUDE.md`.
 
 ## Process model
 
-**One profile per process.** `Orion.exe --profile=<id>` (no argument = the
+**One profile per process.** `Vela.exe --profile=<id>` (no argument = the
 registry's default profile). Each process:
 
 1. `Program.Main`: after the CEF-subprocess early-return, resolves the
@@ -29,7 +29,7 @@ registry's default profile). Each process:
    registry seeding, so the answer is authoritative even on first launch),
    then acquires the per-profile single-instance gate
    (`Services/SingleInstance.cs`: named mutex
-   `Local\Orion.com.kagi.orion.Profile.<id>` + named pipe). A duplicate
+   `Local\Vela.io.github.alexmchadwick.vela.Profile.<id>` + named pipe). A duplicate
    launch forwards "open" to the owner and exits; the owner opens a new
    window.
 2. `App.OnLaunched`: `InitOrionCore(profileId)` opens
@@ -37,7 +37,7 @@ registry's default profile). Each process:
    row (`--engine=` overrides), so **profiles genuinely run different
    engines** — in different processes.
 3. Opening another profile (`MainWindow.OpenForProfile`) spawns
-   `Orion.exe --profile=<other>`.
+   `Vela.exe --profile=<other>`.
 
 The core module still believes it manages "the profiles DB" — it just gets
 an explicit path (`CoreApi::init(profiles_db_path)`, the single ~5-line core

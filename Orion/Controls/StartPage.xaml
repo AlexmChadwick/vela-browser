@@ -29,7 +29,7 @@
                     VerticalContentAlignment="Center"
                     Click="Favorite_Click"
                     CornerRadius="8"
-                    Tag="https://orionfeedback.org/">
+                    Tag="https://github.com/alexmchadwick/vela/issues">
                     <StackPanel HorizontalAlignment="Center" Spacing="4">
                         <FontIcon
                             HorizontalAlignment="Center"
@@ -38,7 +38,7 @@
                         <TextBlock
                             HorizontalAlignment="Center"
                             MaxLines="2"
-                            Text="Orion Feedback"
+                            Text="Vela Feedback"
                             TextAlignment="Center"
                             TextTrimming="CharacterEllipsis"
                             TextWrapping="Wrap" />
@@ -53,7 +53,7 @@
                     VerticalContentAlignment="Center"
                     Click="Favorite_Click"
                     CornerRadius="8"
-                    Tag="https://help.kagi.com/orion/">
+                    Tag="https://github.com/alexmchadwick/vela#readme">
                     <StackPanel HorizontalAlignment="Center" Spacing="4">
                         <FontIcon
                             HorizontalAlignment="Center"
@@ -62,7 +62,7 @@
                         <TextBlock
                             HorizontalAlignment="Center"
                             MaxLines="2"
-                            Text="Orion User Guide"
+                            Text="Vela User Guide"
                             TextAlignment="Center"
                             TextTrimming="CharacterEllipsis"
                             TextWrapping="Wrap" />

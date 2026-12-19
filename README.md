@@ -1,24 +1,27 @@
-# Orion for Windows
+# Vela
 
-Orion is a web browser for Windows built on two interchangeable browser
+Vela is a web browser for Windows built on two interchangeable browser
 engines: **WebKit** and **CEF (Chromium/Blink)**. The engine is chosen at
 runtime, not at build time. The app pairs a native Windows UI with a
-cross-platform core shared with Orion for Linux (the `orion-linux` module).
+cross-platform core shared with the Linux browser (the `orion-linux` core
+module).
 
-This repository is the public archive of the Windows browser. See the
-[Public archive](#public-archive) section below.
+Vela is a community fork of Kagi's open-sourced
+[Orion for Windows](https://github.com/kagisearch/orion-windows). Kagi ended
+development of Orion for Linux and Windows in October 2026 and released both
+under the Apache License 2.0 so the community could carry them forward; see the
+announcement,
+[An Update on Orion for Linux and Windows](https://blog.kagi.com/update-orion-linux-windows).
+This project continues that code under a new name.
 
-## Public archive
+**Vela is not affiliated with, sponsored by, or endorsed by Kagi.** "Orion" and
+"Kagi" are trademarks of Kagi Inc. Apache 2.0 does not grant any rights to those
+names or logos, so this fork does not use them as its own branding. Where the
+code, directory names, and internal identifiers still say "Orion", that is
+inherited from upstream and is not a claim to the name.
 
-Kagi ended development of Orion for Linux and Windows in October 2026 and
-open-sourced both so the community can carry them forward. This repository is
-that public release of the Windows browser. The planned Windows launch did not
-ship from Kagi; the code is here for the community to build on.
-
-Read the announcement for full details: [An Update on Orion for Linux and Windows](https://blog.kagi.com/update-orion-linux-windows)
-
-The code is released under the Apache License 2.0. Bundled third-party
-components keep their own licenses.
+The code is released under the Apache License 2.0 (see `LICENSE` and `NOTICE`).
+Bundled third-party components keep their own licenses.
 
 Many core browsing features work, and several features expected of a
 production browser are still missing or partial. See
@@ -28,7 +31,7 @@ production browser are still missing or partial. See
 
 ```
 ┌─────────────────────────────────────────┐
-│  Orion (C# / WinUI 3)                   │
+│  Vela (C# / WinUI 3)                    │
 │  MainWindow, ViewModels, Models         │
 │  Tab management, UI, MVVM               │
 └──────────────┬──────────────────────────┘
@@ -59,14 +62,14 @@ The app is composed of three primary layers:
   runtime. The engine plugins (`OrionEngineWK.dll`, `OrionEngineB.dll`)
   implement a common `BrowserEngine` interface and are loaded from
   `engines\webkit\` or `engines\blink\`.
-- **`external/orion-gtk` — cross-platform core module.** Shared with Orion for
-  Linux. It owns the database, settings, profiles, history, bookmarks,
+- **`external/orion-gtk` — cross-platform core module.** Shared with the Linux
+  browser. It owns the database, settings, profiles, history, bookmarks,
   passwords, reading list, sync, and the WebExtensions runtime. It is built
   with CMake and linked into the facade.
 
 ### Key design points
 
-- **Dual engine, runtime selection.** Every build produces one `Orion.exe`, the
+- **Dual engine, runtime selection.** Every build produces one `Vela.exe`, the
   engine-free facade, and both engine plugins. The engine is picked at startup
   from `--engine=webkit|blink` or the `browser_engine` setting (default
   `webkit`). One process runs exactly one engine; switching takes effect on
@@ -79,7 +82,7 @@ The app is composed of three primary layers:
 - **Process model.** On Windows, one browser process runs per profile. The
   process that holds a profile's single-instance mutex owns that profile's
   database and serves `open`/`quit`/notification requests from other
-  `Orion.exe` launches over a named pipe. The core module itself stays
+  `Vela.exe` launches over a named pipe. The core module itself stays
   profile-agnostic for Linux, where everything runs in one process.
 - **Run loop integration.** The core uses a libuv event loop. WinUI owns the UI
   thread, so the loop is pumped from the UI thread (`TickOrionCore`) via a
@@ -136,7 +139,7 @@ work under the Blink/CEF engine.
 - Reading list library and sidebar
 
 **Downloads**
-- Download manager page (`orion://downloads`) with progress
+- Download manager page (`orion://downloads`, the internal URL scheme keeps its upstream name) with progress
 - Cancel and restart downloads
 - Download history and delete
 - Configurable download folder and "ask where to save"
@@ -234,7 +237,7 @@ missing or only stubbed today. Many appear in the menu bar as disabled items.
 
 **Other**
 - "Set as default browser"
-- "Reset Orion" (the reset window does not yet perform the reset)
+- "Reset Vela" (the reset window does not yet perform the reset)
 - JavaScript dialogs (`alert` / `confirm` / `prompt`) are not routed on the
   Blink engine
 - In-app update check
@@ -262,22 +265,13 @@ not function. Even on WebKit, the support is partial:
 ### Install development tools
 
 Run `install_dev_tools.bat`. This installs Visual Studio 2026 Community with the
-correct workloads (from `.vsconfig`) and other native requirements (for
-example, gcloud for the binary build cache, so you do not have to build WebKit
-locally).
-
-After installation, check Google Cloud Storage bucket access:
-
-```
-gcloud auth login
-# test that bucket access works
-./scripts/gsutil.cmd ls gs://kagi-orion-windows-artifacts/
-```
+correct workloads (from `.vsconfig`) and enables long paths. No cloud account or
+cloud CLI is needed.
 
 ### Initialize submodules
 
 Run `setup_orion_gtk_submodule.bat`. This fetches `orion-linux` and its
-submodules (except WebKit) and generates the `orion-linux` projects for the Orion
+submodules (except WebKit) and generates the `orion-linux` projects for the
 solution.
 
 Then configure the core module:
@@ -293,28 +287,38 @@ ci\build_debug.cmd      # or build_release.cmd
 ci\unittest.cmd         # dotnet test UnitTest (Release, x64)
 ```
 
+The build produces `Vela.exe`.
+
 ### WebKit
 
-WebKit is built via vcpkg. Source is fetched automatically during the build
-from a tarball that the `kagisearch/webkit` CI publishes to GCS for every
-orion-windows commit. Binaries are cached in GCS too, so most developers never
-build WebKit locally.
+WebKit is built via vcpkg from upstream WebKit. The pinned commit is in
+`ports/webkit-win/WEBKIT_REF`, and the Windows changes this project needs are
+applied on top as the patches in `ports/webkit-win/patches/`. Source is fetched
+automatically during the build and WebKit is compiled locally; **the first
+build takes hours** (roughly 3.5 hours on a fast machine).
 
-To build and upload new WebKit binaries to the cache (for example, after
-updating the `REF` in `ports/webkit-win/portfile.cmake`), either build normally
-in Visual Studio, or run:
+The result is stored in vcpkg's local binary cache, so later builds (and
+rebuilds of the same WebKit revision and toolchain) reuse it and finish in
+seconds. To share one cache between several checkouts or machines, set
+`VELA_VCPKG_BINARY_SOURCES` to a vcpkg binary-source string, for example a
+shared folder:
+
+```
+set VELA_VCPKG_BINARY_SOURCES=clear;files,D:\vcpkg-cache,readwrite
+```
+
+To rebuild WebKit explicitly (for example after changing `WEBKIT_REF` or the
+patches), either build normally in Visual Studio, or run:
 
 ```
 ./vcpkg.cmd install
 ```
 
-Both approaches set `VCPKG_BINARY_SOURCES` to read and write the GCS bucket
-automatically.
-
 ### CEF
 
 CEF is provisioned automatically by the `OrionCefSetup` project, which runs
-`cef.py.cmd setup`. The version and source are pinned in `vendor/CEF_VERSION`.
+`cef.py.cmd setup`. The official CEF build to use is pinned in the root
+`CEF_VERSION` file.
 
 ## Documentation
 

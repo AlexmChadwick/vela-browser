@@ -138,6 +138,7 @@
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="app_id.h" />
     <ClInclude Include="browser_engine.h" />
     <ClInclude Include="browser_engine_types.h" />
     <ClInclude Include="context_menu_types.h" />

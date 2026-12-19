@@ -291,7 +291,7 @@ exactly one world (`PrivateMode::no`) is activated per process.
    world.
 
 **Process model -- read before touching this or the core.** On Windows each
-profile has exactly one browser process (the `Orion.exe` holding its
+profile has exactly one browser process (the `Vela.exe` holding its
 single-instance mutex; other launches forward their request over the pipe and
 exit before initializing the core, and CEF's `--type=` children never do), and
 that process's `CoreApi` is opened on the profile's own database

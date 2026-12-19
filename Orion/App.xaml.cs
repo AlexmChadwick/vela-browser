@@ -71,8 +71,8 @@ namespace Orion
             catch (InvalidOperationException ex)
             {
                 OrionBackend.LogError(ex.Message);
-                ShowFatalStartupErrorAndExit("Orion failed to start",
-                    $"{ex.Message}\n\nReinstall Orion to repair the browser engine files.");
+                ShowFatalStartupErrorAndExit("Vela failed to start",
+                    $"{ex.Message}\n\nReinstall Vela to repair the browser engine files.");
                 return false;
             }
         }
@@ -85,7 +85,7 @@ namespace Orion
         private void ShowFatalStartupErrorAndExit(string title, string message)
         {
             var root = new Grid();
-            _window = new Window { Title = "Orion", Content = root };
+            _window = new Window { Title = "Vela", Content = root };
             _window.AppWindow.Resize(new Windows.Graphics.SizeInt32(600, 320));
             root.Loaded += async (_, _) =>
             {
@@ -121,7 +121,7 @@ namespace Orion
             // profiles exist, their engines, and the default.
             string coreResult = OrionBackend.InitOrionCore(StartupProfileId);
             if (coreResult != "OK")
-                throw new InvalidOperationException($"Failed to initialize Orion core: {coreResult}");
+                throw new InvalidOperationException($"Failed to initialize Vela core: {coreResult}");
 
             List<Profile> allProfiles = OrionBackend.GetProfiles();
             Profile currentProfile =

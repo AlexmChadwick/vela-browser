@@ -1,19 +1,19 @@
 {
   "profiles": {
-    "Orion": {
+    "Vela": {
       "commandName": "Project",
       "nativeDebugging": false
     },
-    "Orion (native debug)": {
+    "Vela (native debug)": {
       "commandName": "Project",
       "nativeDebugging": true
     },
-    "Orion (blink)": {
+    "Vela (blink)": {
       "commandName": "Project",
       "commandLineArgs": "--engine=blink",
       "nativeDebugging": false
     },
-    "Orion (blink, native debug)": {
+    "Vela (blink, native debug)": {
       "commandName": "Project",
       "commandLineArgs": "--engine=blink",
       "nativeDebugging": true

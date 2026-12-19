@@ -130,13 +130,13 @@
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
 
-                            <!--  Row 0: Orion opens with  -->
+                            <!--  Row 0: Vela opens with  -->
                             <TextBlock
                                 Grid.Row="0"
                                 Grid.Column="0"
                                 HorizontalAlignment="Right"
                                 VerticalAlignment="Center"
-                                Text="Orion opens with:" />
+                                Text="Vela opens with:" />
                             <ComboBox
                                 x:Name="OrionOpensWithComboBox"
                                 Grid.Row="0"
@@ -238,7 +238,7 @@
                                 Grid.Column="1"
                                 SelectionChanged="RemoveDownloadItems_SelectionChanged">
                                 <ComboBoxItem Content="After one day" />
-                                <ComboBoxItem Content="When Orion quits" />
+                                <ComboBoxItem Content="When Vela quits" />
                                 <ComboBoxItem Content="Upon successful download" />
                                 <ComboBoxItem Content="Manually" />
                             </ComboBox>
@@ -317,19 +317,19 @@
                                 Grid.Column="1"
                                 Content="Import..." />
 
-                            <!--  Row 10: Orion updates  -->
+                            <!--  Row 10: Vela updates  -->
                             <TextBlock
                                 Grid.Row="10"
                                 Grid.Column="0"
                                 Margin="0,6,0,0"
                                 HorizontalAlignment="Right"
                                 VerticalAlignment="Top"
-                                Text="Orion updates:" />
+                                Text="Vela updates:" />
                             <StackPanel Grid.Row="10" Grid.Column="1">
                                 <CheckBox
                                     x:Name="AutoUpdateCheckBox"
                                     Checked="AutoUpdate_Changed"
-                                    Content="Automatically keep Orion up to date"
+                                    Content="Automatically keep Vela up to date"
                                     Unchecked="AutoUpdate_Changed" />
                                 <CheckBox
                                     x:Name="ShowWarningBeforeQuittingCheckBox"
@@ -362,7 +362,7 @@
                                 <TextBlock
                                     x:Name="DefaultBrowserText"
                                     VerticalAlignment="Center"
-                                    Text="Orion is not your default browser." />
+                                    Text="Vela is not your default browser." />
                                 <Button
                                     x:Name="SetDefaultBrowserButton"
                                     Click="SetDefaultBrowser_Click"
@@ -569,19 +569,19 @@
                                     <Image
                                         Width="48"
                                         Height="48"
-                                        Source="/Assets/orion-logo.png" />
+                                        Source="/Assets/vela-logo.png" />
                                 </GridViewItem>
                                 <GridViewItem>
                                     <Image
                                         Width="48"
                                         Height="48"
-                                        Source="/Assets/orion-logo.png" />
+                                        Source="/Assets/vela-logo.png" />
                                 </GridViewItem>
                                 <GridViewItem>
                                     <Image
                                         Width="48"
                                         Height="48"
-                                        Source="/Assets/orion-logo.png" />
+                                        Source="/Assets/vela-logo.png" />
                                 </GridViewItem>
                             </GridView>
                         </Grid>
@@ -1185,7 +1185,7 @@
                                 Grid.Column="1"
                                 SelectedIndex="0"
                                 SelectionChanged="PasswordProvider_SelectionChanged">
-                                <ComboBoxItem Content="Orion keychain" />
+                                <ComboBoxItem Content="Vela keychain" />
                             </ComboBox>
 
                             <!--  Row 1: Password Autofill  -->
@@ -1203,13 +1203,13 @@
                                 <CheckBox
                                     x:Name="OfferAutofillCheckBox"
                                     Checked="OfferAutofill_Changed"
-                                    Content="Offer to AutoFill passwords from Orion's Keychain"
+                                    Content="Offer to AutoFill passwords from Vela's Keychain"
                                     IsChecked="True"
                                     Unchecked="OfferAutofill_Changed" />
                                 <CheckBox
                                     x:Name="OfferSavePasswordsCheckBox"
                                     Checked="OfferSavePasswords_Changed"
-                                    Content="Offer to save passwords to Orion's Keychain"
+                                    Content="Offer to save passwords to Vela's Keychain"
                                     IsChecked="True"
                                     Unchecked="OfferSavePasswords_Changed" />
                                 <CheckBox
@@ -1327,7 +1327,7 @@
                                     Content="Disable History"
                                     Unchecked="DisableHistory_Changed" />
                                 <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <Button Content="Reset Orion..." />
+                                    <Button Content="Reset Vela..." />
                                     <Button Content="Manage Website Data..." />
                                 </StackPanel>
                             </StackPanel>
@@ -1818,7 +1818,7 @@
                             Margin="0,0,0,20"
                             FontSize="24"
                             FontWeight="SemiBold"
-                            Text="Orion+" />
+                            Text="Vela+" />
 
                         <Grid ColumnSpacing="12" RowSpacing="10">
                             <Grid.ColumnDefinitions>
@@ -1866,8 +1866,8 @@
                                 Grid.Row="2"
                                 Grid.Column="1"
                                 Spacing="8">
-                                <TextBlock Text="Orion+ unlocks premium features including advanced content blockers, sync across unlimited devices, and more." TextWrapping="Wrap" />
-                                <HyperlinkButton Content="Learn more about Orion+" NavigateUri="https://browser.kagi.com/orionplus.html" />
+                                <TextBlock Text="Vela+ unlocks premium features including advanced content blockers, sync across unlimited devices, and more." TextWrapping="Wrap" />
+                                <HyperlinkButton Content="Learn more about Vela+" NavigateUri="https://browser.kagi.com/orionplus.html" />
                             </StackPanel>
                         </Grid>
                     </StackPanel>
@@ -1884,14 +1884,14 @@
                         Width="64"
                         Height="64"
                         HorizontalAlignment="Left"
-                        Source="/Assets/orion-logo.png" />
+                        Source="/Assets/vela-logo.png" />
                     <TextBlock
                         FontSize="24"
                         FontWeight="Bold"
-                        Text="Orion Browser" />
+                        Text="Vela Browser" />
                     <TextBlock x:Name="AboutVersionText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="A WebKit-based browser for Windows" />
-                    <HyperlinkButton Content="Visit Website" NavigateUri="https://orionbrowser.com/" />
+                    <HyperlinkButton Content="Visit Website" NavigateUri="https://github.com/alexmchadwick/vela" />
                 </StackPanel>
 
                 <!--  Profiles Content  -->

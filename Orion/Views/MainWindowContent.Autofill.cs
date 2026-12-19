@@ -189,7 +189,7 @@ namespace Orion
                 DialogContent = new Microsoft.UI.Xaml.Controls.TextBlock
                 {
                     Text = "Would you like to save this password?\n\n" +
-                           "You can view and remove saved passwords in Orion password settings.",
+                           "You can view and remove saved passwords in Vela password settings.",
                     TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap,
                 },
                 PrimaryButtonText = "Save Password",
@@ -207,7 +207,7 @@ namespace Orion
                 DialogContent = new Microsoft.UI.Xaml.Controls.TextBlock
                 {
                     Text = "Would you like to update the password for this website?\n\n" +
-                           "You can view and remove saved passwords in Orion password settings.",
+                           "You can view and remove saved passwords in Vela password settings.",
                     TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap,
                 },
                 PrimaryButtonText = "Update Password",

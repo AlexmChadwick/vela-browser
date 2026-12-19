@@ -6,7 +6,7 @@ call "%~dp0vsenv.bat" || (echo ERROR: vsenv.bat failed & exit /b 1)
 set /p VERSION=<VERSION
 :: msbuild inherits environment variables as properties; a variable named
 :: OUTDIR would override every vcxproj's OutDir
-set PUBLISH_DIR=publish\orion-win-%VERSION%
+set PUBLISH_DIR=publish\vela-win-%VERSION%
 set TFM=net10.0-windows10.0.26100.0
 set RID=win-x64
 set PUB_SRC=Orion\bin\x64\Release\%TFM%\%RID%\publish
@@ -24,7 +24,7 @@ echo.
 echo === Running unit tests ===
 dotnet test UnitTest --nologo -v quiet || (echo ERROR: Unit tests failed & exit /b 1)
 
-:: 3. Publish — one Orion.exe; both engines under engines\
+:: 3. Publish — one Vela.exe; both engines under engines\
 echo.
 echo === Publishing Release ===
 msbuild Orion.slnx /t:Restore /p:Configuration=Release /p:Platform=x64 || (echo ERROR: Restore failed & exit /b 1)
@@ -43,7 +43,7 @@ echo.
 echo Creating zip archive...
 if exist %PUBLISH_DIR%.zip del %PUBLISH_DIR%.zip
 pushd publish
-tar -a -cf "orion-win-%VERSION%.zip" "orion-win-%VERSION%"
+tar -a -cf "vela-win-%VERSION%.zip" "vela-win-%VERSION%"
 popd
 if not exist %PUBLISH_DIR%.zip (echo ERROR: Zip failed & exit /b 1)
 

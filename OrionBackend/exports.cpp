@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "common_db.h"
+#include "app_id.h"
 #include "notification_bridge.h"
 #include "bridge_hosts.h"
 #include "script_bridge.h"
@@ -269,7 +270,7 @@ extern "C" __declspec(dllexport) const char* InitOrionCore(int64_t profile_id)
     std::filesystem::create_directories(db_path.parent_path(), ec);
     const bool fresh_profile_db = !std::filesystem::exists(db_path);
 
-    g_core_api = orion::CoreApi::create("com.kagi.orion");
+    g_core_api = orion::CoreApi::create(kVelaAppId);
 #ifdef ORION_TEST_EXTENSIONS
     // Test-extension builds run the core in debug mode (orion-linux: --debug):
     // the embedded debug extension list is offered and the test harness's

@@ -20,7 +20,7 @@ namespace Orion
         {
             try
             {
-                string path = Path.Combine(AppContext.BaseDirectory, "Assets", "orion.ico");
+                string path = Path.Combine(AppContext.BaseDirectory, "Assets", "vela.ico");
                 window.AppWindow.SetIcon(path);
             }
             catch
