@@ -60,6 +60,16 @@ vcpkg_add_to_path(PREPEND "${CLANG_CL_DIR}")
 set(ENV{CC} "${CLANG_CL}")
 set(ENV{CXX} "${CLANG_CL}")
 
+# Vela: on an ARM64 Windows host, vcpkg fetches the native ARM64 clang-cl
+# (much faster than running the x64 one under emulation). It targets ARM64 by
+# default, so point it at the triplet's architecture.
+if("$ENV{PROCESSOR_ARCHITECTURE}" STREQUAL "ARM64" OR "$ENV{PROCESSOR_ARCHITEW6432}" STREQUAL "ARM64")
+    if(VCPKG_TARGET_ARCHITECTURE STREQUAL "x64")
+        string(APPEND VCPKG_C_FLAGS " --target=x86_64-pc-windows-msvc")
+        string(APPEND VCPKG_CXX_FLAGS " --target=x86_64-pc-windows-msvc")
+    endif()
+endif()
+
 # Tool paths (portfile-specific — tools come from vcpkg_find_acquire_program)
 set(TOOL_OPTIONS
     "-DRuby_EXECUTABLE=${RUBY}"
