@@ -15,20 +15,17 @@ call "%~dp0vsenv.bat" || exit /b 1
 REM Set VCPKG_ROOT after vsenv.bat — vcvars64 overrides it to the VS-bundled copy
 set VCPKG_ROOT=%~dp0external\vcpkg
 
-REM Get current HEAD hash from the submodule
-pushd %~dp0external\orion-gtk
-for /f %%i in ('git rev-parse HEAD') do set CURRENT_HASH=%%i
-popd
+REM Vela keeps the core module in this repository (it was a submodule of
+REM kagisearch/orion-linux). Its committed tree hash identifies the version.
+for /f %%i in ('git rev-parse HEAD:external/orion-gtk') do set CURRENT_HASH=%%i
 
 if not defined CURRENT_HASH (
-    echo ERROR: Failed to get git hash from external\orion-gtk
+    echo ERROR: Failed to get the git tree hash of external\orion-gtk
     exit /b 1
 )
 
 set DIRTY=
-pushd %~dp0external\orion-gtk
-git diff --quiet HEAD || set DIRTY=1
-popd
+git diff --quiet HEAD -- external/orion-gtk || set DIRTY=1
 
 REM Check if version file exists and compare hashes
 set NEED_BUILD=1
@@ -68,7 +65,7 @@ call "%~dp0fix_project_uuids.py.cmd" --write-cmake-cache "%GUID_CACHE%" || exit 
 REM Run cmake configure. --fresh discards any existing CMakeCache.txt: the
 REM cache stores absolute find_package/find_library results, and stale hits
 REM (e.g. paths from the removed x64-windows-webkit triplet) are never
-REM re-searched, breaking reconfigures. We only get here when the submodule
+REM re-searched, breaking reconfigures. We only get here when the core module
 REM hash changed, so a fresh configure costs little. -C is applied after the
 REM wipe, so the GUID seeds survive it.
 echo Configuring orion deps (common, sync, core_module)...

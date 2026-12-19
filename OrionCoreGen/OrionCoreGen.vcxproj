@@ -67,9 +67,10 @@
   <ItemGroup>
     <_CoreGenInput Include="$(SolutionDir)external\orion-gtk\app\src\core_module\**\CMakeLists.txt"
                    Exclude="$(SolutionDir)external\orion-gtk\app\src\core_module\build\**" />
-    <_CoreGenInput Include="$(SolutionDir).git\modules\external\orion-gtk\HEAD" />
-    <_CoreGenInput Include="$(SolutionDir).git\modules\external\orion-gtk\refs\heads\**" />
-    <_CoreGenInput Include="$(SolutionDir).git\modules\external\orion-gtk\packed-refs" Condition="Exists('$(SolutionDir).git\modules\external\orion-gtk\packed-refs')" />
+    <!-- Vela: the core module is part of this repo; re-run the (self-gating)
+         update whenever the checked-out commit or the index changes. -->
+    <_CoreGenInput Include="$(SolutionDir).git\HEAD" />
+    <_CoreGenInput Include="$(SolutionDir).git\index" />
   </ItemGroup>
   <ItemGroup>
     <CustomBuild Include="$(SolutionDir)noenv_update_core_module.bat">
