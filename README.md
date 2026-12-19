@@ -159,7 +159,15 @@ work under the Blink/CEF engine.
 - See [Limitations](#web-extension-limitations) below for what is missing
 
 **Web platform**
-- Find in page (find bar, next/previous)
+- Find in page (find bar, next/previous), Use Selection for Find, Jump to Selection
+- Edit menu actions (undo, redo, cut, copy, paste, paste and match style,
+  delete, select all) on the focused page or text box
+- Copy Page URL and Copy URL as Markdown
+- Open File (local HTML, PDF, images, text) in a new tab
+- JavaScript dialogs (`alert` / `confirm` / `prompt` / leave-page prompts) in an
+  app-drawn dialog on both engines
+- Spell-check while typing, with suggestions and Add to Dictionary in the
+  context menu (Blink engine only; WebKit's Windows port has no spell-checker)
 - Developer tools (WebKit Web Inspector)
 - HTTP basic/digest authentication prompts
 - Popup blocking
@@ -173,6 +181,11 @@ work under the Blink/CEF engine.
 - Settings categories: General, Appearance, Browsing, Tabs, Search, Privacy,
   Passwords, Websites, Extensions, Profiles, Sync, Advanced
 - Customizable toolbar
+- Default-browser registration (Settings > General) for unpackaged installs, and
+  http/https/file associations in the MSIX manifest; Vela opens URLs and files
+  Windows hands it. Windows requires you to confirm the choice in Settings.
+- Reset Vela (history, bookmarks, reading list, downloads, passwords,
+  extensions, settings, website settings, cookies and cache)
 
 **Privacy and data**
 - Cookie and tracking-prevention settings
@@ -193,7 +206,7 @@ missing or only stubbed today. Many appear in the menu bar as disabled items.
 - Page zoom (the engine primitive exists, but it is not wired to the UI)
 - Printing on the WebKit engine (printing works on the Blink engine via the
   page context menu; the main-menu Print item is disabled)
-- Spell-check and grammar checking
+- Grammar checking (spell-check works on the Blink engine only)
 - Page translation
 - Screenshots (page and full-page)
 - Browser-level picture-in-picture control (the menu item is disabled)
@@ -236,10 +249,8 @@ missing or only stubbed today. Many appear in the menu bar as disabled items.
   itself is available).
 
 **Other**
-- "Set as default browser"
-- "Reset Vela" (the reset window does not yet perform the reset)
-- JavaScript dialogs (`alert` / `confirm` / `prompt`) are not routed on the
-  Blink engine
+- Reset Vela cannot remove snapshots, and on the Blink engine cannot clear
+  local storage and databases
 - In-app update check
 - Profile create/delete from the menu (use Settings instead)
 - Notes, dictation, and macOS-style Edit-menu text services
