@@ -1,6 +1,7 @@
 using Microsoft.UI.Dispatching;
 using System;
 using System.IO;
+using System.Collections.Generic;
 using System.IO.Pipes;
 using System.Threading;
 
@@ -32,7 +33,7 @@ namespace Orion
         /// instance has been asked to open a window and the caller should
         /// exit immediately.
         /// </summary>
-        public static bool TryAcquire(long profileId)
+        public static bool TryAcquire(long profileId, IReadOnlyList<string>? urls = null)
         {
             _ownerMutex = new Mutex(true, MutexName(profileId), out bool createdNew);
             if (createdNew)
@@ -48,7 +49,11 @@ namespace Orion
                     ".", PipeName(profileId), PipeDirection.Out);
                 client.Connect(2000);
                 using var writer = new StreamWriter(client);
-                writer.WriteLine("open");
+                // URLs/files the OS asked this launch to open ride along; the
+                // owner opens them in tabs instead of just focusing a window.
+                writer.WriteLine(urls is { Count: > 0 }
+                    ? OpenUrlsPrefix + string.Join('\t', urls)
+                    : "open");
                 writer.Flush();
             }
             catch (Exception ex)
@@ -181,7 +186,7 @@ namespace Orion
         /// </summary>
         public static void StartServer(long profileId, DispatcherQueue dispatcher, Action onOpen,
             Action onProfileDeleted, Action onProfilesChanged, Action onQuit,
-            Action<string>? onNotify = null)
+            Action<string>? onNotify = null, Action<string[]>? onOpenUrls = null)
         {
             var thread = new Thread(() =>
             {
@@ -206,6 +211,13 @@ namespace Orion
                         {
                             _ = dispatcher.TryEnqueue(() => handler());
                         }
+                        else if (request != null && onOpenUrls != null
+                                 && request.StartsWith(OpenUrlsPrefix, StringComparison.Ordinal))
+                        {
+                            string[] urls = request[OpenUrlsPrefix.Length..]
+                                .Split('\t', StringSplitOptions.RemoveEmptyEntries);
+                            _ = dispatcher.TryEnqueue(() => onOpenUrls(urls));
+                        }
                         else if (request != null && onNotify != null
                                  && request.StartsWith(NotifyPrefix, StringComparison.Ordinal))
                         {
@@ -227,6 +239,7 @@ namespace Orion
         }
 
         private const string NotifyPrefix = "notify ";
+        private const string OpenUrlsPrefix = "open-urls ";
 
         /// <summary>
         /// Hands a notification activation that arrived in this process to the

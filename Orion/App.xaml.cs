@@ -114,6 +114,59 @@ namespace Orion
         /// </summary>
         internal static readonly List<long> ReopenProfileIds = [];
 
+        /// <summary>
+        /// URLs/files the OS asked this launch to open (the `"%1"` of the
+        /// default-browser command line); opened once the first window exists.
+        /// </summary>
+        internal static readonly List<string> StartupUrls = [];
+
+        /// <summary>
+        /// Opens URLs handed to this process (command line, or forwarded by a
+        /// later launch) in new tabs of the most recent window.
+        /// </summary>
+        internal static void OpenExternalUrls(IEnumerable<string> urls)
+        {
+            MainWindow? window = MainWindow.AllWindows.Count > 0 ? MainWindow.AllWindows[^1] : null;
+            if (window == null)
+                return;
+            window.ActivateAndFocus();
+            foreach (string url in urls)
+                window.MainWindowContent.OpenLink(url, OrionBackend.OpenDisposition.NewForegroundTab);
+        }
+
+        /// <summary>
+        /// URLs from a packaged (MSIX) protocol/file activation. Unpackaged
+        /// launches get theirs from the command line in Program.Main.
+        /// </summary>
+        private static List<string> PackagedActivationUrls()
+        {
+            var urls = new List<string>();
+            if (!DefaultBrowser.IsPackaged)
+                return urls;
+            try
+            {
+                Microsoft.Windows.AppLifecycle.AppActivationArguments activation =
+                    Microsoft.Windows.AppLifecycle.AppInstance.GetCurrent().GetActivatedEventArgs();
+                switch (activation.Kind)
+                {
+                    case Microsoft.Windows.AppLifecycle.ExtendedActivationKind.Protocol
+                        when activation.Data is Windows.ApplicationModel.Activation.IProtocolActivatedEventArgs protocol:
+                        urls.Add(protocol.Uri.AbsoluteUri);
+                        break;
+                    case Microsoft.Windows.AppLifecycle.ExtendedActivationKind.File
+                        when activation.Data is Windows.ApplicationModel.Activation.IFileActivatedEventArgs files:
+                        foreach (Windows.Storage.IStorageItem item in files.Files)
+                            urls.Add(ExternalLaunch.FileUrlFromPath(item.Path));
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                OrionBackend.LogWarning($"App: could not read the activation arguments: {ex.Message}");
+            }
+            return urls;
+        }
+
         protected override void OnLaunched(LaunchActivatedEventArgs args)
         {
             // One profile per process: the registry (common orion.db) is
@@ -227,6 +280,13 @@ namespace Orion
             _window ??= new MainWindow(currentProfile);
             _window.Activate();
 
+            StartupUrls.AddRange(PackagedActivationUrls());
+            if (StartupUrls.Count > 0)
+            {
+                OpenExternalUrls(StartupUrls);
+                StartupUrls.Clear();
+            }
+
             // Reopen the other profiles that were open at the last Quit Orion
             // (recorded by the quit broadcast, consumed by Program.Main). Each
             // gets its own process; a duplicate spawn is a no-op thanks to the
@@ -258,7 +318,8 @@ namespace Orion
                 () => OnProfileDeleted(currentProfile.Id),
                 OnProfilesChangedByOtherProcess,
                 MainWindow.ExitAll,
-                NotificationService.HandleForwardedActivation);
+                NotificationService.HandleForwardedActivation,
+                OpenExternalUrls);
 
             // Remove leftover data dirs of deleted profiles (their rows mark
             // the ids as permanently burned; a dir survives deletion when its
