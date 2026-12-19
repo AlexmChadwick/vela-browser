@@ -2,7 +2,7 @@
 
 Living document. Whoever is working on Vela keeps it current: update it at
 every milestone (merge, build result, test pass, decision) and push it on the
-`integration` branch. Last updated: **2026-12-19**, during the first build.
+`integration` branch. Last updated: **2026-12-19**, during the first build (vcpkg triplets now pinned to x64-windows for target and host).
 
 ## Goal
 
@@ -67,12 +67,18 @@ technically feasible and tested, and an honest list of what isn't.
 
 - Bookmark HTML import/export, password CSV export (with Windows Hello
   re-verification via `UserConsentVerifierInterop`, verify at runtime).
+- Tab/window management: mute/unmute + audible indicator (WebKit
+  `WKPageSetMuted`/`isPlayingAudioDidChange`; CEF `SetAudioMuted` +
+  `CefAudioHandler` stream start/stop — **riskiest bit, verify playback and
+  that muted tabs keep their indicator**), duplicate, move to new window,
+  merge windows, close window / all windows / tabs to the left / tree,
+  suspend. Engine adapters are in `OrionBackend/forwarding_engine.h`. Check
+  the tab template layout visually (`OrionTabViewItem` audio button column).
 
 ## In progress (feature agents, worktrees on the Mac)
 
 | Area | Model | Status |
 |---|---|---|
-| Tab/window management (mute, duplicate, move/merge, close variants, suspend) | Sonnet | running |
 | Zoom, print (incl. WebKit), export as PDF, screenshots | Opus | running |
 | Private windows (ephemeral data, both engines) | Opus | running |
 | Address-bar suggestions / autocomplete | Sonnet | running |
