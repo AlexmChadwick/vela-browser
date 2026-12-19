@@ -37,6 +37,9 @@
     <!-- Vela: Kagi's GCS cache is private, so the default is vcpkg's local cache
          (%LOCALAPPDATA%\vcpkg\archives). Set VELA_VCPKG_BINARY_SOURCES to use a shared one. -->
     <_VcpkgBinarySources>$(VELA_VCPKG_BINARY_SOURCES)</_VcpkgBinarySources>
+    <!-- Vela: build host tools for x64 too. On Windows on ARM, vcpkg would
+         otherwise pick arm64-windows, which needs the MSVC ARM64 toolset. -->
+    <VcpkgHostTriplet Condition="'$(VcpkgHostTriplet)' == ''">x64-windows</VcpkgHostTriplet>
     <_VcpkgBinarySources Condition="'$(_VcpkgBinarySources)' == ''">clear;default,readwrite</_VcpkgBinarySources>
     <VcpkgAdditionalInstallOptions>--z-tool-data-file="$(MSBuildThisFileDirectory)vcpkg-tools.json"</VcpkgAdditionalInstallOptions>
   </PropertyGroup>
