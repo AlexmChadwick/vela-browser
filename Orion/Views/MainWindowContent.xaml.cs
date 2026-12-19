@@ -73,6 +73,7 @@ namespace Orion
             InitializeTabHoverPreview();
             InitializeHistoryRecording();
             InitializeFindBar();
+            InitializeOmnibox();
             InitializeDevToolsPane();
             ThemeService.Register(this);
 

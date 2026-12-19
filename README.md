@@ -123,6 +123,21 @@ work under the Blink/CEF engine.
 - Custom error pages (DNS, SSL, timeout, etc.)
 - PDF viewing (engine built-in viewer)
 
+**Address bar**
+- Suggestion dropdown while typing: open tabs ("Switch to tab"), bookmarks,
+  history ranked by frecency, search-engine suggestions, a "Search <engine>
+  for" row and a "Go to" row for URLs
+- Inline autocompletion of the best history/bookmark match (type over it, or
+  accept with End / Right / Enter)
+- Keyboard: Up/Down/Tab/Shift+Tab move through rows, Enter opens, Alt+Enter
+  opens in a new tab, Ctrl+Enter wraps a word as www.word.com, Shift+Delete
+  removes a history suggestion, Esc restores what you typed, Ctrl+Shift+V
+  pastes and goes
+- Honors the Search settings (Top Hits, Search engine, Ask Kagi, History,
+  Bookmarks, Open tabs). Keystrokes are sent to the search engine's suggest
+  endpoint only when enabled, over HTTPS, and never for URLs, local paths,
+  internal pages or credential-like text
+
 **History**
 - Visit recording and history menu grouped by day
 - History library with search and per-entry and bulk delete
@@ -206,11 +221,6 @@ missing or only stubbed today. Many appear in the menu bar as disabled items.
 - Bookmark import from a bookmarks HTML file (disabled)
 - Password export to CSV (the menu command is a stub; import works)
 - "Export as PDF" (the dialog is a stub)
-
-**Address bar**
-- Address-bar search suggestions / autocomplete are not wired. The search
-  settings expose autocomplete options, but the address bar does not fetch or
-  show suggestions.
 
 **Permissions**
 - Geolocation permission prompts are not implemented.

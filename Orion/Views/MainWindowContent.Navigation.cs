@@ -27,7 +27,7 @@ namespace Orion
         private void ShowActiveTab(BrowserTab tab)
         {
             string url = tab.Url;
-            AddressBarTextBox.Text = BrowserTab.AddressBarTextForUrl(url);
+            SetAddressBarText(BrowserTab.AddressBarTextForUrl(url));
 
             if (url.StartsWith("orion://"))
             {
@@ -58,7 +58,7 @@ namespace Orion
         /// </summary>
         internal void NavigateToUrl(string url)
         {
-            AddressBarTextBox.Text = BrowserTab.AddressBarTextForUrl(url);
+            SetAddressBarText(BrowserTab.AddressBarTextForUrl(url));
 
             BrowserTab? activeTab = ViewModel.ActiveTab;
 
@@ -263,21 +263,6 @@ namespace Orion
             }
         }
 
-        private void AddressBarTextBox_KeyDown(object sender, KeyRoutedEventArgs e)
-        {
-            if (e.Key != Windows.System.VirtualKey.Enter)
-                return;
-
-            // Ignore Enter on an empty address bar (e.g. the start page) instead of
-            // running an empty search.
-            if (string.IsNullOrWhiteSpace(AddressBarTextBox.Text))
-                return;
-
-            string searchTemplate = ViewModel.GetSearchUrlTemplate();
-            string url = MainWindowViewModel.NormalizeUrl(AddressBarTextBox.Text, searchTemplate);
-            NavigateToUrl(url);
-        }
-
         /// <summary>
         /// TextBox's internal OnKeyDown sends WM_KEYDOWN to RichEdit, which handles
         /// VK_TAB by inserting a tab character and marking the event as handled — our
@@ -286,6 +271,14 @@ namespace Orion
         /// </summary>
         private void AddressBarTextBox_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
         {
+            // Enter, Up/Down, Tab (while suggestions are open), Esc, Shift+Delete,
+            // Ctrl+Shift+V: see MainWindowContent.Omnibox.cs.
+            if (HandleOmniboxKey(e))
+            {
+                e.Handled = true;
+                return;
+            }
+
             if (e.Key != Windows.System.VirtualKey.Tab)
                 return;
 
@@ -294,8 +287,6 @@ namespace Orion
         }
 
         private bool FocusAddressBar() => AddressBarTextBox.Focus(FocusState.Keyboard);
-
-        private void AddressBarTextBox_GotFocus(object sender, RoutedEventArgs e) => AddressBarTextBox.SelectAll();
 
         // Shift or Ctrl held at click bypasses the cache, like Chrome's reload button.
         private void RefreshButton_Click(object sender, RoutedEventArgs e)
