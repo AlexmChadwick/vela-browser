@@ -14,10 +14,15 @@ namespace Orion
         public void Reload() { }
         public void ReloadBypassingCache() { }
         public void ToggleDevTools() { }
+
+        /// <summary>Last value passed to SetAudioMuted (null = never called).</summary>
+        public bool? LastAudioMuted { get; private set; }
+        public bool IsDisposed { get; private set; }
+        public void SetAudioMuted(bool muted) => LastAudioMuted = muted;
 #pragma warning disable IDE0060 // Remove unused parameter
         public void LoadUrl(string url) { }
         public void Resize(int width, int height) { }
         public void SetUserAgent(string? userAgent) { }
-        public void Dispose() { }
+        public void Dispose() => IsDisposed = true;
     }
 }

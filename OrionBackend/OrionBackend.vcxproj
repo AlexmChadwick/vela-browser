@@ -160,6 +160,7 @@
     <ClCompile Include="dpapi_password_storage.cpp" />
     <ClCompile Include="engine_loader.cpp" />
     <ClCompile Include="exports.cpp" />
+    <ClCompile Include="exports_tab_management.cpp" />
     <ClCompile Include="bridge_hosts.cpp" />
     <ClCompile Include="notification_bridge.cpp" />
     <ClCompile Include="pch.cpp">

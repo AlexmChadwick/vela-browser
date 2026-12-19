@@ -86,6 +86,11 @@ public:
     // wide; 0 = native size); result arrives via the client's snapshotTaken.
     void takeSnapshot(int32_t maxPixelWidth);
 
+    // Mutes or unmutes the page's audio output (WKPageSetMuted). Sticky for
+    // the page's lifetime; the client's audioStateChanged keeps reporting
+    // playback while muted.
+    void setAudioMuted(bool muted);
+
     // Applies the app-wide effective appearance to this view and its Web
     // Inspector (drives prefers-color-scheme; sticky across web-process
     // relaunch).
@@ -159,6 +164,7 @@ private:
     static void close(WKPageRef, const void*);
     static WKPageRef createNewPage(WKPageRef, WKPageConfigurationRef, WKNavigationActionRef, WKWindowFeaturesRef, const void *);
     static void didNotHandleKeyEvent(WKPageRef, WKNativeEventPtr, const void*);
+    static void isPlayingAudioDidChange(WKPageRef, const void*);
     static void getContextMenuFromProposedMenu(WKPageRef, WKArrayRef proposedMenu, WKArrayRef* newMenu, WKHitTestResultRef, WKTypeRef userData, const void*);
     static void showContextMenu(WKPageRef, WKPoint menuLocation, WKArrayRef menuItems, const void*);
     static void didFindString(WKPageRef, WKStringRef, unsigned matchCount, const void*);

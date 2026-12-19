@@ -109,6 +109,36 @@ namespace Orion
         public partial bool IsLoading { get; set; }
 
         /// <summary>
+        /// True while the page is producing audio (reported by the engine;
+        /// stays true while the tab is muted).
+        /// </summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(ShowsAudioIndicator))]
+        [NotifyPropertyChangedFor(nameof(AudioIndicatorVisibility))]
+        public partial bool IsPlayingAudio { get; set; }
+
+        /// <summary>
+        /// User-set audio mute. Lives with the tab (not the web view), so it
+        /// survives suspend/reload and is re-applied when a view is created.
+        /// </summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(ShowsAudioIndicator))]
+        [NotifyPropertyChangedFor(nameof(AudioIndicatorVisibility))]
+        [NotifyPropertyChangedFor(nameof(AudioIndicatorGlyph))]
+        [NotifyPropertyChangedFor(nameof(AudioIndicatorToolTip))]
+        public partial bool IsMuted { get; set; }
+
+        /// <summary>The speaker/muted indicator shows while audible or muted.</summary>
+        public bool ShowsAudioIndicator => IsPlayingAudio || IsMuted;
+
+        public Visibility AudioIndicatorVisibility => ShowsAudioIndicator ? Visibility.Visible : Visibility.Collapsed;
+
+        /// <summary>Segoe MDL2 glyph: Mute (E74F) when muted, else Volume (E767).</summary>
+        public string AudioIndicatorGlyph => IsMuted ? "\uE74F" : "\uE767";
+
+        public string AudioIndicatorToolTip => IsMuted ? "Unmute tab" : "Mute tab";
+
+        /// <summary>
         /// Whether the tab shows a loading spinner. It takes the favicon's slot,
         /// so it follows the favicon visibility setting.
         /// </summary>

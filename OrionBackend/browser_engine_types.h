@@ -141,6 +141,11 @@ typedef void(__cdecl* AuthCredentialsRequestedCallback)(
     const wchar_t* host, int32_t port, int32_t isProxy,
     const wchar_t* realm, int64_t requestId);
 
+// Called when the view starts (1) or stops (0) producing audio: the "tab is
+// audible" indicator. Reports that the page is playing sound, not that it is
+// heard: it keeps reporting 1 while the view is muted (setAudioMuted).
+typedef void(__cdecl* AudioStateChangedCallback)(int32_t isPlayingAudio);
+
 // Callbacks supplied by the caller when creating a browser view.
 // Layout is mirrored by hand in C# (OrionBackend.BrowserCallbacks);
 // only append new fields at the end, and keep both sides in sync.
@@ -166,6 +171,7 @@ struct BrowserCallbacks
     DevToolsViewChangedCallback devToolsViewChanged;
     CloseRequestedCallback closeRequested;
     AuthCredentialsRequestedCallback authCredentialsRequested;
+    AudioStateChangedCallback audioStateChanged;
 };
 
 // ──────────────────────────────────────────────────────────────────────────

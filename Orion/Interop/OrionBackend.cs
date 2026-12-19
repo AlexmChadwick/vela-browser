@@ -127,7 +127,7 @@ namespace Orion
         public IntPtr VerificationCode;
     }
 
-    public static class OrionBackend
+    public static partial class OrionBackend
     {
         // Delegate definitions
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -257,6 +257,14 @@ namespace Orion
             [MarshalAs(UnmanagedType.LPWStr)] string realm,
             long requestId);
 
+        /// <summary>
+        /// Fired when the view starts (1) or stops (0) producing audio. Keeps
+        /// reporting 1 while the view is muted (SetAudioMuted): it says the
+        /// page is playing sound, not that it is heard.
+        /// </summary>
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+        public delegate void AudioStateChangedCallback(int isPlayingAudio);
+
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
         public delegate void DownloadChangedCallback(IntPtr entry);
 
@@ -313,6 +321,7 @@ namespace Orion
             public DevToolsViewChangedCallback? DevToolsViewChanged;
             public CloseRequestedCallback? CloseRequested;
             public AuthCredentialsRequestedCallback? AuthCredentialsRequested;
+            public AudioStateChangedCallback? AudioStateChanged;
         }
 
         // ───── Popup (window.open) support ────────────────────────────────────

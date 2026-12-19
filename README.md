@@ -107,6 +107,18 @@ work under the Blink/CEF engine.
 - Recently closed tabs and windows; reopen last closed; tab close undo/redo
 - Shared pinned-tabs across windows
 - Fullscreen mode (with optional always-show-toolbar)
+- Mute tab / mute other tabs (Ctrl+M, Window menu, tab context menu), with a
+  speaker indicator on tabs playing audio and a muted indicator on muted tabs
+  (click to toggle); mute persists while the tab lives, including across suspend
+- Duplicate tab (new tab right after the original; URL, title, and mute are
+  carried, back/forward history is not)
+- Move tab (with its nested tabs) to a new window; merge all windows into the
+  current one (pinned tabs and saved groups are already shared)
+- Close window (Ctrl+Shift+W), close all windows (goes through the quit
+  warning), close tabs to the left, close tree (a tab and its nested tabs);
+  closed tabs are recorded for reopen
+- Suspend tab / suspend other tabs: destroys the page view to free memory and
+  reloads it when the tab is activated again (page history is lost)
 
 **Profiles**
 - Multiple profiles, each with its own data and engine data directory
@@ -223,9 +235,6 @@ missing or only stubbed today. Many appear in the menu bar as disabled items.
   WebKit engine does not yet handle them.
 
 **Tab and window management**
-- Mute tab / mute other tabs
-- Duplicate tab, suspend tab, move tab to new window, merge all windows
-- Close window / close all windows / close tabs to the left (menu items)
 - Low Power Mode (dialog only, backend not wired)
 
 **Sync**

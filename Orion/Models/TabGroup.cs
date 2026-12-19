@@ -171,6 +171,37 @@ namespace Orion
         }
 
         /// <summary>
+        /// The tab followed by all of its descendants, depth-first.
+        /// </summary>
+        public static IEnumerable<BrowserTab> TabAndDescendants(BrowserTab tab)
+        {
+            yield return tab;
+            foreach (BrowserTab descendant in FlattenTabs(tab.Children))
+                yield return descendant;
+        }
+
+        /// <summary>
+        /// Removes a tab together with all of its descendants (they travel
+        /// with it, unlike RemoveTab which re-parents children). Does not
+        /// handle active tab switching — see TabGroupViewModel.RemoveTabTree.
+        /// </summary>
+        public void RemoveTabTree(BrowserTab tab)
+        {
+            ObservableCollection<BrowserTab> containingCollection;
+            try
+            {
+                containingCollection = FindContainingCollection(tab);
+            }
+            catch (ArgumentException)
+            {
+                return; // Tab not found
+            }
+
+            _ = containingCollection.Remove(tab);
+            NotifyTreeChanged();
+        }
+
+        /// <summary>
         /// Removes a tab, promoting its first child to take its place.
         /// Remaining children become children of the promoted first child.
         /// </summary>

@@ -242,6 +242,8 @@ struct BrowserEntry
     int64_t profileId = 0;
     bool isElementFullscreen = false;
     bool closeInitiated = false;   // close came from our code, not the page
+    int audioStreamCount = 0;      // live audio-capture streams (UI thread only)
+    bool isPlayingAudio = false;   // last value sent to callbacks.audioStateChanged
 };
 
 // ---------------------------------------------------------------------------
@@ -557,6 +559,21 @@ static bool forwardUnhandledKey(const BrowserEntry& entry, const CefKeyEvent& ev
     return entry.callbacks.unhandledKeyEvent(vkCode, modifiers) != 0;
 }
 
+// Applies an audio-capture stream start (+1) / stop (-1) to the view and
+// reports the audible transition. UI thread only. Streams can overlap (one
+// per audio output), so the view is audible while any is open.
+static void updateAudioStreams(BrowserEntry& entry, int delta)
+{
+    if (g_shutting_down || entry.closeInitiated) return;
+    int count = entry.audioStreamCount + delta;
+    entry.audioStreamCount = count > 0 ? count : 0;
+    bool playing = entry.audioStreamCount > 0;
+    if (playing == entry.isPlayingAudio) return;
+    entry.isPlayingAudio = playing;
+    if (entry.callbacks.audioStateChanged)
+        entry.callbacks.audioStateChanged(playing ? 1 : 0);
+}
+
 class OrionCefClient : public CefClient,
                        public CefDisplayHandler,
                        public CefLoadHandler,
@@ -567,7 +584,8 @@ class OrionCefClient : public CefClient,
                        public CefContextMenuHandler,
                        public CefFindHandler,
                        public CefPermissionHandler,
-                       public CefJSDialogHandler
+                       public CefJSDialogHandler,
+                       public CefAudioHandler
 {
 public:
     explicit OrionCefClient(std::shared_ptr<BrowserEntry> entry)
@@ -584,6 +602,45 @@ public:
     CefRefPtr<CefFindHandler>        GetFindHandler()        override { return this; }
     CefRefPtr<CefPermissionHandler>  GetPermissionHandler()  override { return this; }
     CefRefPtr<CefJSDialogHandler>    GetJSDialogHandler()    override { return this; }
+    CefRefPtr<CefAudioHandler>       GetAudioHandler()       override { return this; }
+
+    // CefAudioHandler — CEF 156 has no "audible" notification (no
+    // CefDisplayHandler::OnAudioStateChanged), so the capture stream's
+    // lifetime is the audible signal: GetAudioParameters (default: true)
+    // accepts the loopback capture, a stream is open exactly while the page
+    // renders audio, and the PCM packets are ignored. Muting
+    // (CefBrowserHost::SetAudioMuted) silences the output devices only; the
+    // loopback keeps flowing, so a muted tab still reports it is playing.
+    // Started arrives on the audio capture thread, so hop to the UI thread
+    // before touching the entry; Stopped is already on the UI thread.
+    void OnAudioStreamStarted(CefRefPtr<CefBrowser> /*browser*/,
+                              const CefAudioParameters& /*params*/,
+                              int /*channels*/) override
+    {
+        CefPostTask(TID_UI, base::BindOnce(
+            [](std::shared_ptr<BrowserEntry> entry) { updateAudioStreams(*entry, +1); },
+            m_entry));
+    }
+
+    void OnAudioStreamPacket(CefRefPtr<CefBrowser> /*browser*/,
+                             const float** /*data*/, int /*frames*/,
+                             int64_t /*pts*/) override {}
+
+    void OnAudioStreamStopped(CefRefPtr<CefBrowser> /*browser*/) override
+    {
+        updateAudioStreams(*m_entry, -1);
+    }
+
+    // The stream stops immediately on error; whether Stopped follows is
+    // unspecified, so drop every stream (a later Stopped clamps at zero).
+    void OnAudioStreamError(CefRefPtr<CefBrowser> /*browser*/,
+                            const CefString& message) override
+    {
+        orion::log_warning("CEF: audio stream error: %s", message.ToString().c_str());
+        CefPostTask(TID_UI, base::BindOnce(
+            [](std::shared_ptr<BrowserEntry> entry) { updateAudioStreams(*entry, -entry->audioStreamCount); },
+            m_entry));
+    }
 
     // CefJSDialogHandler — only beforeunload for now. CEF's default
     // beforeunload dialog cannot receive input in our foreign-HWND embedding,
@@ -1740,6 +1797,14 @@ void findInPage(HWND hwnd, const char* text, bool forward, bool findNext)
     auto it = g_browsers.find(hwnd);
     if (it == g_browsers.end() || !it->second->browser) return;
     it->second->browser->GetHost()->Find(text, forward, /*matchCase=*/false, findNext);
+}
+
+void setAudioMuted(HWND hwnd, bool muted)
+{
+    auto it = g_browsers.find(hwnd);
+    if (it == g_browsers.end() || !it->second->browser) return;
+    // Sticky on the WebContents: survives navigations for the view's lifetime.
+    it->second->browser->GetHost()->SetAudioMuted(muted);
 }
 
 void requestTabSnapshot(HWND hwnd, int32_t maxPixelWidth)
