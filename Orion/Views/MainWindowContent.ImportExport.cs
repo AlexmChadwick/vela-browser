@@ -107,7 +107,8 @@ namespace Orion
                 if (availability == UserConsentVerifierAvailability.Available)
                 {
                     UserConsentVerificationResult verification =
-                        await UserConsentVerifier.RequestVerificationAsync("Verify it's you to export your Vela passwords");
+                        await UserConsentVerifierInterop.RequestVerificationForWindowAsync(
+                            Utils.GetWindowHandle(this), "Verify it's you to export your Vela passwords");
                     if (verification != UserConsentVerificationResult.Verified)
                     {
                         await PopupDialog.ShowMessageAsync(this, "Export Passwords",
