@@ -390,6 +390,14 @@ namespace Orion
                 moveTab.Items.Add(new MenuFlyoutItem { Text = "(No other groups)", IsEnabled = false });
             flyout.Items.Add(moveTab);
 
+            var moveToWindow = new MenuFlyoutItem
+            {
+                Text = "Move Tab to New Window",
+                IsEnabled = ViewModel.CanMoveTabToNewWindow(tab),
+            };
+            moveToWindow.Click += (s, e) => MoveTabToNewWindow(tab);
+            flyout.Items.Add(moveToWindow);
+
             flyout.Items.Add(new MenuFlyoutSeparator());
 
             var pin = new MenuFlyoutItem { Text = tab.IsPinned ? "Unpin Tab" : "Pin Tab" };
@@ -402,10 +410,28 @@ namespace Orion
             reload.Click += (s, e) => tabVm?.ReloadCommand.Execute(null);
             flyout.Items.Add(reload);
 
-            var suspend = new MenuFlyoutItem { Text = "Suspend Tab", IsEnabled = false };
+            var mute = new MenuFlyoutItem { Text = tab.IsMuted ? "Unmute Tab" : "Mute Tab" };
+            mute.Click += (s, e) => ViewModel.ToggleTabMuted(tab);
+            flyout.Items.Add(mute);
+
+            var muteOthers = new MenuFlyoutItem
+            {
+                Text = ViewModel.AreOtherTabsMuted(tab) ? "Unmute Other Tabs" : "Mute Other Tabs",
+                IsEnabled = ViewModel.AllTabs.Count() > 1,
+            };
+            muteOthers.Click += (s, e) => ViewModel.SetOtherTabsMuted(tab, !ViewModel.AreOtherTabsMuted(tab));
+            flyout.Items.Add(muteOthers);
+
+            var suspend = new MenuFlyoutItem { Text = "Suspend Tab", IsEnabled = ViewModel.CanSuspendTab(tab) };
+            suspend.Click += (s, e) => SuspendTab(tab);
             flyout.Items.Add(suspend);
 
-            var suspendOthers = new MenuFlyoutItem { Text = "Suspend Other Tabs", IsEnabled = false };
+            var suspendOthers = new MenuFlyoutItem
+            {
+                Text = "Suspend Other Tabs",
+                IsEnabled = ViewModel.AllTabs.Any(t => t != tab && ViewModel.CanSuspendTab(t)),
+            };
+            suspendOthers.Click += (s, e) => SuspendOtherTabs(tab);
             flyout.Items.Add(suspendOthers);
 
             flyout.Items.Add(new MenuFlyoutSeparator());
@@ -444,6 +470,18 @@ namespace Orion
                 SyncTabStripSelection();
             };
             flyout.Items.Add(closeRight);
+
+            var closeLeft = new MenuFlyoutItem
+            {
+                Text = ViewModel.TabLayout != TabLayout.vertical ? "Close Tabs to the Left" : "Close Tabs Above",
+                IsEnabled = tabIndex > 0
+            };
+            closeLeft.Click += (s, e) => CloseTabsToTheLeft(tab);
+            flyout.Items.Add(closeLeft);
+
+            var closeTree = new MenuFlyoutItem { Text = "Close Tree", IsEnabled = tab.Children.Count > 0 };
+            closeTree.Click += (s, e) => CloseTabTree(tab);
+            flyout.Items.Add(closeTree);
 
             return flyout;
         }

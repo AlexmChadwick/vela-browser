@@ -127,6 +127,7 @@ namespace Orion
             };
             webView.IsLoadingChanged += isLoading => tab.IsLoading = isLoading;
             tab.IsLoading = webView.IsLoading;
+            WireAudioState(webView, tab);
             webView.DevToolsViewChanged += (previous, current) => OnDevToolsViewChanged(tab, previous, current);
             // window.close() arrives from inside an engine callback and
             // closing the tab destroys the web view, so defer the teardown

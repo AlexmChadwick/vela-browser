@@ -109,12 +109,23 @@ namespace Orion
             ((MenuFlyoutItem)file.Items[^1]).Click += (s, e) => DispatcherQueue.TryEnqueue(() => _ = FocusAddressBar());
             file.Items.Add(Disabled(new MenuFlyoutItem { Text = "Save Window...", KeyboardAcceleratorTextOverride = "Ctrl+Shift+S" }));
             file.Items.Add(new MenuFlyoutSeparator());
-            file.Items.Add(Disabled(new MenuFlyoutItem { Text = "Close Window", KeyboardAcceleratorTextOverride = "Ctrl+Shift+W" }));
-            file.Items.Add(Disabled(new MenuFlyoutItem { Text = "Close All Windows", KeyboardAcceleratorTextOverride = "Ctrl+Alt+Shift+W" }));
+            file.Items.Add(new MenuFlyoutItem { Text = "Close Window", KeyboardAcceleratorTextOverride = ShortcutText("CloseWindow") });
+            ((MenuFlyoutItem)file.Items[^1]).Click += (s, e) => CloseCurrentWindow();
+            file.Items.Add(new MenuFlyoutItem { Text = "Close All Windows", KeyboardAcceleratorTextOverride = ShortcutText("CloseAllWindows") });
+            ((MenuFlyoutItem)file.Items[^1]).Click += (s, e) => CloseAllWindows();
             file.Items.Add(new MenuFlyoutItem { Text = "Close Tab", KeyboardAcceleratorTextOverride = ShortcutText("CloseTab") });
             ((MenuFlyoutItem)file.Items[^1]).Click += (s, e) => { BrowserTab? tab = ViewModel.ActiveTab; if (tab != null) { CloseTab(tab); } };
-            file.Items.Add(Disabled(new MenuFlyoutItem { Text = "Close Tabs to the Left" }));
-            file.Items.Add(Disabled(new MenuFlyoutItem { Text = "Close Tree" }));
+            var closeTabsLeftItem = new MenuFlyoutItem { Text = "Close Tabs to the Left" };
+            closeTabsLeftItem.Click += (s, e) => { if (ViewModel.ActiveTab is { } tab) CloseTabsToTheLeft(tab); };
+            file.Items.Add(closeTabsLeftItem);
+            var closeTreeItem = new MenuFlyoutItem { Text = "Close Tree" };
+            closeTreeItem.Click += (s, e) => { if (ViewModel.ActiveTab is { } tab) CloseTabTree(tab); };
+            file.Items.Add(closeTreeItem);
+            menu.Opening += (s, e) =>
+            {
+                closeTabsLeftItem.IsEnabled = HasTabsToTheLeft(ViewModel.ActiveTab);
+                closeTreeItem.IsEnabled = ViewModel.ActiveTab?.Children.Count > 0;
+            };
             file.Items.Add(new MenuFlyoutSeparator());
             // TODO: add share options
             file.Items.Add(new MenuFlyoutSubItem { Text = "Share" });
@@ -575,13 +586,39 @@ namespace Orion
             window.Items.Add(Disabled(new MenuFlyoutItem { Text = "Go to Previous Tab Group", KeyboardAcceleratorTextOverride = "Ctrl+Shift+Up" })); // OrionGtk: Shift+Super+Up
             window.Items.Add(Disabled(new MenuFlyoutItem { Text = "Go to Next Tab Group", KeyboardAcceleratorTextOverride = "Ctrl+Shift+Down" })); // OrionGtk: Shift+Super+Down
             window.Items.Add(Disabled(new MenuFlyoutItem { Text = "Pin Tab" }));
-            window.Items.Add(Disabled(new MenuFlyoutItem { Text = "Duplicate Tab" }));
-            window.Items.Add(Disabled(new MenuFlyoutItem { Text = "Suspend Tab" })); // OrionGtk: Shift+Ctrl+Super+S
-            window.Items.Add(Disabled(new MenuFlyoutItem { Text = "Move Tab to New Window" }));
-            window.Items.Add(Disabled(new MenuFlyoutItem { Text = "Merge All Windows" }));
+            var duplicateTabItem = new MenuFlyoutItem { Text = "Duplicate Tab" };
+            duplicateTabItem.Click += (s, e) => { if (ViewModel.ActiveTab is { } tab) _ = ViewModel.DuplicateTab(tab); };
+            window.Items.Add(duplicateTabItem);
+            var suspendTabItem = new MenuFlyoutItem { Text = "Suspend Tab" }; // OrionGtk: Shift+Ctrl+Super+S
+            suspendTabItem.Click += (s, e) => SuspendActiveTab();
+            window.Items.Add(suspendTabItem);
+            var moveTabToWindowItem = new MenuFlyoutItem { Text = "Move Tab to New Window" };
+            moveTabToWindowItem.Click += (s, e) => { if (ViewModel.ActiveTab is { } tab) MoveTabToNewWindow(tab); };
+            window.Items.Add(moveTabToWindowItem);
+            var mergeWindowsItem = new MenuFlyoutItem { Text = "Merge All Windows" };
+            mergeWindowsItem.Click += (s, e) => MergeAllWindows();
+            window.Items.Add(mergeWindowsItem);
             window.Items.Add(new MenuFlyoutSeparator());
-            window.Items.Add(Disabled(new MenuFlyoutItem { Text = "Mute Tab" }));
-            window.Items.Add(Disabled(new MenuFlyoutItem { Text = "Mute Other Tabs" }));
+            var muteTabItem = new MenuFlyoutItem { Text = "Mute Tab", KeyboardAcceleratorTextOverride = ShortcutText("ToggleMuteTab") };
+            muteTabItem.Click += (s, e) => ToggleMuteActiveTab();
+            window.Items.Add(muteTabItem);
+            var muteOtherTabsItem = new MenuFlyoutItem { Text = "Mute Other Tabs" };
+            muteOtherTabsItem.Click += (s, e) => ToggleMuteOtherTabs();
+            window.Items.Add(muteOtherTabsItem);
+            menu.Opening += (s, e) =>
+            {
+                BrowserTab? active = ViewModel.ActiveTab;
+                duplicateTabItem.IsEnabled = active != null;
+                suspendTabItem.IsEnabled = active is { IsInternalPage: false }
+                    && ViewModel.ActiveGroup?.Model.FlattenedTabCollection.Count > 1;
+                moveTabToWindowItem.IsEnabled = active != null && ViewModel.CanMoveTabToNewWindow(active);
+                mergeWindowsItem.IsEnabled = HasOtherWindows();
+                muteTabItem.IsEnabled = active != null;
+                muteTabItem.Text = active?.IsMuted == true ? "Unmute Tab" : "Mute Tab";
+                muteOtherTabsItem.IsEnabled = active != null && ViewModel.AllTabs.Count() > 1;
+                muteOtherTabsItem.Text = active != null && ViewModel.AreOtherTabsMuted(active)
+                    ? "Unmute Other Tabs" : "Mute Other Tabs";
+            };
             window.Items.Add(new MenuFlyoutSeparator());
             window.Items.Add(Disabled(new MenuFlyoutItem { Text = "Bring All to Front" }));
             window.Items.Add(new MenuFlyoutSeparator());

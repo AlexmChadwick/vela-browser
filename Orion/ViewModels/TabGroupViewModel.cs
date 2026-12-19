@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using System.Collections.Generic;
 using System.ComponentModel;
 
 namespace Orion
@@ -79,6 +80,46 @@ namespace Orion
 
             if (newActive != null)
                 ActiveTab = newActive;
+        }
+
+        /// <summary>
+        /// Removes a tab and all of its descendants, first moving the active
+        /// tab off the removed subtree: to the previously active tab when
+        /// returnToLastActive and it survives, else the next tab after the
+        /// subtree in display order, falling back to the one before it. Leaves
+        /// ActiveTab null when nothing remains.
+        /// </summary>
+        public void RemoveTabTree(BrowserTab tab, bool returnToLastActive)
+        {
+            HashSet<BrowserTab> subtree = [.. TabGroup.TabAndDescendants(tab)];
+            BrowserTab? newActive = null;
+            bool activeRemoved = ActiveTab != null && subtree.Contains(ActiveTab);
+            if (activeRemoved)
+            {
+                if (returnToLastActive && _previouslyActiveTab is { } previous
+                    && !subtree.Contains(previous) && Model.TabExists(previous))
+                {
+                    newActive = previous;
+                }
+
+                if (newActive == null)
+                {
+                    List<BrowserTab> flat = [.. Model.FlattenedTabs];
+                    int first = flat.IndexOf(tab);
+                    int after = first + subtree.Count;
+                    if (after < flat.Count)
+                        newActive = flat[after];
+                    else if (first > 0)
+                        newActive = flat[first - 1];
+                }
+            }
+
+            Model.RemoveTabTree(tab);
+
+            if (newActive != null)
+                ActiveTab = newActive;
+            else if (activeRemoved)
+                ActiveTab = null;
         }
     }
 }

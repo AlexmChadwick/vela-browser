@@ -100,6 +100,7 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <Border
                         Width="20"
@@ -142,8 +143,24 @@
                         Text="{x:Bind Title, Mode=OneWay}"
                         TextTrimming="CharacterEllipsis"
                         Visibility="{x:Bind TitleVisibility, Mode=OneWay}" />
+                    <!--  Audio indicator: speaker while playing, muted icon when muted; click toggles mute  -->
                     <Button
                         Grid.Column="2"
+                        Width="20"
+                        Height="20"
+                        Padding="0"
+                        VerticalAlignment="Center"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Click="VerticalTabAudio_Click"
+                        CornerRadius="4"
+                        Tag="{x:Bind}"
+                        ToolTipService.ToolTip="{x:Bind AudioIndicatorToolTip, Mode=OneWay}"
+                        Visibility="{x:Bind AudioIndicatorVisibility, Mode=OneWay}">
+                        <FontIcon FontSize="11" Glyph="{x:Bind AudioIndicatorGlyph, Mode=OneWay}" />
+                    </Button>
+                    <Button
+                        Grid.Column="3"
                         Width="20"
                         Height="20"
                         Padding="0"
@@ -519,8 +536,12 @@
                                     Header="{x:Bind DisplayHeader, Mode=OneWay}"
                                     IconSource="{x:Bind FaviconIconSource, Mode=OneWay}"
                                     IsClosable="{x:Bind DisplayIsClosable, Mode=OneWay}"
+                                    AudioGlyph="{x:Bind AudioIndicatorGlyph, Mode=OneWay}"
+                                    AudioIndicatorClick="HorizontalTabAudio_Click"
+                                    AudioToolTip="{x:Bind AudioIndicatorToolTip, Mode=OneWay}"
                                     IsLoading="{x:Bind ShowsLoadingIndicator, Mode=OneWay}"
                                     Opacity="{x:Bind TitleOpacity, Mode=OneWay}"
+                                    ShowsAudioIndicator="{x:Bind ShowsAudioIndicator, Mode=OneWay}"
                                     PointerCaptureLost="Tab_PointerExited"
                                     PointerEntered="Tab_PointerEntered"
                                     PointerExited="Tab_PointerExited"
@@ -650,8 +671,12 @@
                                     Header="{x:Bind DisplayHeader, Mode=OneWay}"
                                     IconSource="{x:Bind FaviconIconSource, Mode=OneWay}"
                                     IsClosable="{x:Bind DisplayIsClosable, Mode=OneWay}"
+                                    AudioGlyph="{x:Bind AudioIndicatorGlyph, Mode=OneWay}"
+                                    AudioIndicatorClick="HorizontalTabAudio_Click"
+                                    AudioToolTip="{x:Bind AudioIndicatorToolTip, Mode=OneWay}"
                                     IsLoading="{x:Bind ShowsLoadingIndicator, Mode=OneWay}"
                                     Opacity="{x:Bind TitleOpacity, Mode=OneWay}"
+                                    ShowsAudioIndicator="{x:Bind ShowsAudioIndicator, Mode=OneWay}"
                                     PointerCaptureLost="Tab_PointerExited"
                                     PointerEntered="Tab_PointerEntered"
                                     PointerExited="Tab_PointerExited"
@@ -959,6 +984,7 @@
                                                             <ColumnDefinition Width="Auto" />
                                                             <ColumnDefinition Width="*" />
                                                             <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="Auto" />
                                                         </Grid.ColumnDefinitions>
                                                         <Grid.RowDefinitions>
                                                             <RowDefinition Height="Auto" />
@@ -1020,9 +1046,26 @@
                                                         Text="{x:Bind Url, Mode=OneWay}"
                                                         TextTrimming="CharacterEllipsis" />-->
                                                         <!--  Close button (hidden for pinned tabs)  -->
+                                                        <!--  Audio indicator  -->
                                                         <Button
                                                             Grid.RowSpan="2"
                                                             Grid.Column="2"
+                                                            Width="20"
+                                                            Height="20"
+                                                            Padding="0"
+                                                            VerticalAlignment="Center"
+                                                            Background="Transparent"
+                                                            BorderThickness="0"
+                                                            Click="VerticalTabAudio_Click"
+                                                            CornerRadius="4"
+                                                            Tag="{x:Bind}"
+                                                            ToolTipService.ToolTip="{x:Bind AudioIndicatorToolTip, Mode=OneWay}"
+                                                            Visibility="{x:Bind AudioIndicatorVisibility, Mode=OneWay}">
+                                                            <FontIcon FontSize="11" Glyph="{x:Bind AudioIndicatorGlyph, Mode=OneWay}" />
+                                                        </Button>
+                                                        <Button
+                                                            Grid.RowSpan="2"
+                                                            Grid.Column="3"
                                                             Width="20"
                                                             Height="20"
                                                             Padding="0"

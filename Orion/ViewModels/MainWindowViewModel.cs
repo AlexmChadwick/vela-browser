@@ -979,6 +979,17 @@ namespace Orion
 
             DisposeTabViewModel(tab);
 
+            return HandleGroupEmptiedAfterClose(group);
+        }
+
+        /// <summary>
+        /// After a close removed tabs from a group: when only pinned tabs (or
+        /// none) remain, applies the close-window-with-last-tab settings and
+        /// deletes the group when its window should go away.
+        /// </summary>
+        /// <returns>True if the last group was deleted and the window should close.</returns>
+        private bool HandleGroupEmptiedAfterClose(TabGroup group)
+        {
             bool onlyPinnedRemain = group.Tabs.Count > 0 && group.Tabs.All(t => t.IsPinned);
             bool noTabsRemain = group.Tabs.Count == 0;
 
@@ -1010,11 +1021,6 @@ namespace Orion
 
             return false;
         }
-
-        /// <summary>
-        /// Duplicates a tab by creating a new tab with the same URL and title.
-        /// </summary>
-        public BrowserTab? DuplicateTab(BrowserTab tab) => CreateNewTab(tab.Url, tab.Title);
 
         /// <summary>
         /// Maps a modifier-clicked bookmark activation to its open disposition,

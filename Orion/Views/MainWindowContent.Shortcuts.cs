@@ -67,6 +67,10 @@ namespace Orion
         {
             Shortcuts["NewTab"] = new() { Key = VirtualKey.T, Modifiers = VirtualKeyModifiers.Control, DisplayName = "New Tab", IsReserved = true, Action = () => CreateNewTab(ViewModel.ResolveNewTabUrl()) };
             Shortcuts["CloseTab"] = new() { Key = VirtualKey.W, Modifiers = VirtualKeyModifiers.Control, DisplayName = "Close Tab", IsReserved = true, Action = () => { BrowserTab? tab = ViewModel.ActiveTab; if (tab != null) CloseTab(tab); } };
+            Shortcuts["CloseWindow"] = new() { Key = VirtualKey.W, Modifiers = VirtualKeyModifiers.Control | VirtualKeyModifiers.Shift, DisplayName = "Close Window", IsReserved = true, Action = CloseCurrentWindow };
+            Shortcuts["CloseAllWindows"] = new() { Key = VirtualKey.W, Modifiers = VirtualKeyModifiers.Control | VirtualKeyModifiers.Menu | VirtualKeyModifiers.Shift, DisplayName = "Close All Windows", Action = CloseAllWindows };
+            // Firefox's key; page-first like the find keys so web apps can bind Ctrl+M.
+            Shortcuts["ToggleMuteTab"] = new() { Key = VirtualKey.M, Modifiers = VirtualKeyModifiers.Control, DisplayName = "Mute Tab", Action = ToggleMuteActiveTab };
             Shortcuts["AddBookmark"] = new() { Key = VirtualKey.D, Modifiers = VirtualKeyModifiers.Control, DisplayName = "Add Bookmark", Action = () => _ = ShowAddBookmarkDialog() };
             Shortcuts["NewWindow"] = new() { Key = VirtualKey.N, Modifiers = VirtualKeyModifiers.Control, DisplayName = "New Window", IsReserved = true, Action = () => MainWindow.OpenForProfile(ViewModel.ActiveProfile) };
             Shortcuts["ShowHistory"] = new() { Key = VirtualKey.Y, Modifiers = VirtualKeyModifiers.Control, DisplayName = "Show History", Action = () => LibraryWindow.ShowHistory(profileId: ViewModel.ActiveProfileId) };
@@ -155,7 +159,6 @@ namespace Orion
             }
 
             // TODO: Reserved shortcuts still to implement (Chrome & Firefox reserve these):
-            // Ctrl+Shift+W  — Close window (Chrome & Firefox)
             // Ctrl+Shift+N  — New private window (Chrome); Firefox uses Ctrl+Shift+P
             // Ctrl+F4       — Close tab (Chrome, alternative binding)
 
