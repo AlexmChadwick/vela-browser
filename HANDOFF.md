@@ -84,6 +84,13 @@ technically feasible and tested, and an honest list of what isn't.
   Windows `TextChecker` is a stub upstream). Verify: OrionCodeGen picks up
   the new `ContextMenuRequest` fields, Edit commands while focus is in XAML,
   packaged-app activation.
+- Address bar: suggestion dropdown (`Controls/OmniboxPopup`), inline
+  completion, open tabs/bookmarks/history (frecency)/search suggestions,
+  keyboard handling, privacy gates on what is sent to the suggest endpoint.
+  New async export `SearchHistorySuggestions` (`exports_omnibox.cpp`) and
+  core call `get_history_suggestions`. Verify: clicking a dropdown row
+  doesn't lose to the box's LostFocus; `x:Bind` function binding in
+  `OmniboxPopup.xaml`; GeneratedRegex patterns in `OmniboxInput`.
 
 ## In progress (feature agents, worktrees on the Mac)
 
@@ -91,7 +98,6 @@ technically feasible and tested, and an honest list of what isn't.
 |---|---|---|
 | Zoom, print (incl. WebKit), export as PDF, screenshots | Opus | running |
 | Private windows (ephemeral data, both engines) | Opus | running |
-| Address-bar suggestions / autocomplete | Sonnet | running |
 | Permissions: geolocation, notifications, WebKit camera/mic | Opus | running |
 | WebExtensions on WebKit (content scripts, messaging, background, popups, APIs) | Opus | running |
 
