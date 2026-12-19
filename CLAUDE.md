@@ -17,7 +17,7 @@ When researching code in other repositories, **prefer searching local clones** o
 
 ## Project Overview
 
-Orion Windows is a **dual-engine** browser for Windows, supporting both **WebKit** and **CEF (Chromium/Blink)**. It combines a WinUI 3 (C#) frontend with a native C++ backend and a cross-platform core module from orion-linux.
+Vela (a community fork of Kagi's open-sourced Orion for Windows) is a **dual-engine** browser for Windows, supporting both **WebKit** and **CEF (Chromium/Blink)**. It combines a WinUI 3 (C#) frontend with a native C++ backend and a cross-platform core module from orion-linux.
 
 ## Documentation
 
@@ -44,7 +44,7 @@ File listings and status tables in this file and in `docs_ai/` are best-effort s
 ## Build Commands
 
 ### Prerequisites
-Run `install_dev_tools.bat` — installs Visual Studio 2026 Community with the required workloads (from `.vsconfig`) plus gcloud for the binary build cache. Manual equivalent:
+Run `install_dev_tools.bat` — installs Visual Studio 2026 Community with the required workloads (from `.vsconfig`) (downloaded directly via the official bootstrapper, no cloud tooling needed). Manual equivalent:
 - Visual Studio 2026
 - Workloads: "Desktop development with C++", "WinUI application development"
 - Individual Components: "C++ Clang Compiler for Windows", "MSBuild support for LLVM (clang-cl) toolset"
@@ -78,22 +78,19 @@ ci\unittest.cmd          # dotnet test UnitTest (Release, x64)
 
 ### WebKit Build (vcpkg)
 
-WebKit is built as a vcpkg overlay port (`ports/webkit-win/`). Binaries are cached in GCS (`gs://kagi-orion-windows-artifacts/`) so most developers never need to build WebKit locally.
+WebKit is built as a vcpkg overlay port (`ports/webkit-win/`). Source is upstream WebKit at the commit pinned in `ports/webkit-win/WEBKIT_REF`, with the Windows patches in `ports/webkit-win/patches/` applied on top. WebKit is built locally — the **first build takes hours** (~3.5 hours) — and the result is kept in vcpkg's local binary cache, so later builds of the same WebKit revision/toolchain restore it in seconds.
 
-**Prerequisites:**
-- `gcloud auth login` — authenticate with a Google account that has access to the GCS bucket
-- gcloud CLI installed (gsutil wrapper in `scripts/gsutil.cmd` translates to `gcloud storage` commands)
+**Prerequisites:** none beyond the Visual Studio workloads. No cloud account or CLI is involved.
 
 **How it works:**
-- `Directory.Build.props` sets `VCPKG_BINARY_SOURCES` env var to read and write GCS, pins `VCToolsVersion` from `MSVC_VERSION`, and prepends VS-bundled CMake/Ninja + `scripts/` to PATH before vcpkg runs
+- `Directory.Build.props` configures vcpkg's binary cache (the default local cache, or the source string in `VELA_VCPKG_BINARY_SOURCES` if set, e.g. `clear;files,D:\vcpkg-cache,readwrite` to share one cache between checkouts), pins `VCToolsVersion` from `MSVC_VERSION`, and prepends VS-bundled CMake/Ninja to PATH before vcpkg runs
 - `MSVC_VERSION` pins the MSVC toolset (e.g. `14.50.35717`). `triplets/x64-windows.cmake` forces vcpkg onto it and hashes the file into every ABI in place of vcpkg's compiler tracking, because a VS update might rewrite cl.exe inside the pinned directory without renaming it (the toolset's "servicing version"); the whole cache is invalidated only by bumping the pin
 - `vcpkg.cmd` (repo root) wraps `external/vcpkg/vcpkg.exe` with the same VS tool PATH setup for command-line use
-- vcpkg talks to GCS through whatever `gsutil` is first on PATH. `vsenv.bat` (and `_SetupVcpkgEnv`) put `scripts/` first so it is `scripts/gsutil.cmd` (which uses `gcloud storage` and your `gcloud auth login`). If a build prints `ServiceException: 401 Anonymous caller does not have storage.objects.list access`, that is the Cloud SDK's own `gsutil` being found instead — you are logged in, PATH is wrong — and vcpkg treats it as a cache miss and builds WebKit from source
 - Building OrionBackend in Visual Studio triggers vcpkg, which checks the binary cache first
-- On cache hit: downloads pre-built WebKit binaries (~seconds)
-- On cache miss: builds WebKit from source via the portfile (~3.5 hours)
+- On cache hit: restores the previously built WebKit binaries (~seconds)
+- On cache miss: fetches the WebKit source, applies the patches, and builds WebKit via the portfile (~3.5 hours)
 
-**To build and upload new WebKit binaries to the cache:**
+**To (re)build WebKit and populate the cache explicitly:**
 ```bash
 ./vcpkg.cmd install
 ```
@@ -104,7 +101,8 @@ Use the `LocalDebug` build configuration. Clone WebKit to `../webkit/`, select L
 
 **Key files:**
 - `ports/webkit-win/portfile.cmake` — Build recipe (CMake configure, build, manual install)
-- `ports/webkit-win/WEBKIT_REF` — WebKit commit SHA; change it to update the WebKit version. Read by both the portfile and `scripts/fetch_webkit_src.py.cmd`, which downloads the matching source tarball before vcpkg runs (the portfile cannot: vcpkg builds its own PATH for portfiles and gcloud is not on it)
+- `ports/webkit-win/WEBKIT_REF` — WebKit commit SHA; change it to update the WebKit version. Read by both the portfile and `scripts/fetch_webkit_src.py.cmd`, which fetches the matching upstream WebKit source before vcpkg runs
+- `ports/webkit-win/patches/` — Windows patches applied on top of the pinned upstream WebKit source
 - `ports/webkit-win/webkit-options.cmake` — Shared WebKit build options (cmake initial-cache file); used by both the portfile and `scripts/wk_local_build.py.cmd`
 - `ports/webkit-win/vcpkg.json` — Port manifest with dependency features (skia, woff2, jpeg-xl, lcms)
 - `ports/zlib-ng/portfile.cmake` — Overlay port that enables zlib compatibility mode (`ZLIB_COMPAT ON`)
@@ -112,14 +110,13 @@ Use the `LocalDebug` build configuration. Clone WebKit to `../webkit/`, select L
 - `vcpkg-configuration.json` — Registry config with overlay-ports path
 - `MSVC_VERSION` — Pinned MSVC toolset version, read by `Directory.Build.props`, `vsenv.bat`, and `triplets/x64-windows.cmake`
 - `triplets/x64-windows.cmake` — Same-name overlay of vcpkg's x64-windows triplet: `VCPKG_PLATFORM_TOOLSET_VERSION` from `MSVC_VERSION`, compiler tracking disabled, `MSVC_VERSION` hashed into every ABI
-- `vcpkg.cmd` — Command-line wrapper that runs vcpkg.exe with VS-bundled tools in PATH; defaults `VCPKG_BINARY_SOURCES` to read/write GCS if not set
-- `scripts/gsutil.cmd` — Wrapper translating gsutil commands to `gcloud storage` (vcpkg expects gsutil but we use gcloud)
-- `Directory.Build.props` — Sets `VCPKG_BINARY_SOURCES` (read/write GCS), prepends VS CMake/Ninja + `scripts/` to PATH before vcpkg runs
+- `vcpkg.cmd` — Command-line wrapper that runs vcpkg.exe with VS-bundled tools in PATH; uses vcpkg's default local binary cache unless `VELA_VCPKG_BINARY_SOURCES` is set
+- `Directory.Build.props` — Sets up vcpkg's binary cache (local, or `VELA_VCPKG_BINARY_SOURCES`), prepends VS CMake/Ninja to PATH before vcpkg runs
 
 ### CEF Acquisition
 
 CEF is provisioned by the `OrionCefSetup` project, a Makefile-type project that runs `cef.py.cmd setup`:
-- `vendor/CEF_VERSION` pins the CEF version and mode — `official:` prefix fetches an official build (Spotify CDN), source builds come from GCS, or a local build can be used
+- The root `CEF_VERSION` file pins the CEF version — an `official:` entry fetches the official CEF build from the CEF builds CDN
 - Output lands in `vendor/cef/` (distribution) and `vendor/cef/build/` (libcef_dll_wrapper)
 - With runtime engine selection, every configuration builds both engine plugins, so `OrionCefSetup` runs in all solution configurations (self-gating: a no-op when `vendor/cef` matches the pin)
 
@@ -190,7 +187,7 @@ any custom build step or runtime-file item.
 | `OrionCefSetup/` | Makefile-type project that provisions CEF via `cef.py.cmd setup` |
 | `UnitTest/` | C# unit tests (xunit v3) |
 | `ci/` | Canonical command-line build/test/format scripts |
-| `scripts/` | Build helper scripts (WebKit local build, gcloud auth, vsenv) |
+| `scripts/` | Build helper scripts (WebKit local build, vsenv) |
 | `ports/` | vcpkg overlay ports: `webkit-win/` (WebKit build), `zlib-ng/` (zlib compat mode) |
 | `external/` | Submodules: `vcpkg/`, `orion-gtk/` (cross-platform core module). **Do not search recursively** |
 | `vendor/` | Fetched CEF binaries/source, version pins (`CEF_VERSION`), PGO data. **Do not search recursively** |
@@ -249,7 +246,7 @@ The solution uses configurations named by build type only — the browser engine
 
 ## Dual Engine (WebKit / CEF)
 
-Orion supports two browser engines, selected at **runtime** per process. Every build produces one `Orion.exe`, the engine-free `OrionBackend.dll` facade, and both engine plugins:
+Orion supports two browser engines, selected at **runtime** per process. Every build produces one `Vela.exe`, the engine-free `OrionBackend.dll` facade, and both engine plugins:
 
 - **`engines\webkit\OrionEngineWK.dll`** — WebKit 2, plus the entire WebKit runtime (WebKit2.dll, helper exes, ANGLE, icu, `WebKit.resources\`)
 - **`engines\blink\OrionEngineB.dll`** — CEF/Blink, plus the CEF runtime (libcef.dll, paks, icudtl.dat, `locales\`, CEF's ANGLE)
@@ -269,7 +266,7 @@ The subdirectories are load-bearing: both engines ship `libEGL.dll`/`libGLESv2.d
 | Message pump | Driven by `TickOrionCore()` only | External pump via `CefDoMessageLoopWork()` |
 | Subprocess handling | Helper exes spawned from `engines\webkit\` (found relative to WebKit2.dll) | `CheckBrowserSubprocess()` self-gates on CEF's `--type=` switch, loads the blink plugin, and runs `CefExecuteProcess` — CEF re-launches the exe for renderer/GPU/utility processes |
 | Profile data | `getProfileDataPath(id, EngineId::WebKit)` | `getProfileDataPath(id, EngineId::Blink)` |
-| Cache directory | N/A | `%LOCALAPPDATA%\com.kagi.orion\data\blink\<uuid>\` — per-profile CEF user data dir (site data in `Default\`) |
+| Cache directory | N/A | `%LOCALAPPDATA%\io.github.alexmchadwick.vela\data\blink\<uuid>\` — per-profile CEF user data dir (site data in `Default\`) |
 
 **CEF message pump integration:**
 CEF uses `external_message_pump` mode — no dedicated CEF message loop thread. Instead:
@@ -282,7 +279,7 @@ Both engines route page events through the same `BrowserCallbacks` struct (e.g. 
 
 ## Process Model (Windows vs Linux)
 
-**Windows: one browser process per profile.** The `Orion.exe` that holds a profile's single-instance mutex (`SingleInstance.TryAcquire` in `Program.Main`) is that profile's only browser process; it opens the profile's own `Profiles\<id>\profile.db` (the profile registry lives in the common `orion.db`; see `docs_ai/profile_storage.md`) and serves `open`, `quit`, profile-change and notification-activation requests from other processes over a named pipe (`Services/SingleInstance.cs`). Other `Orion.exe` processes exist but never initialize the core: a launch for an already-running profile (e.g. the OS opening a URL) forwards `open` and returns from `Main`, and under Blink CEF re-launches `Orion.exe` with `--type=` for its renderer/GPU/utility children, which exit from `CheckBrowserSubprocess()`. Consequently the `CoreApi` in a browser process serves exactly one profile: one `ProfileHost`, one activated extension world, a per-plugin extension scheme table (`docs_ai/web_extensions_porting.md` 3.2).
+**Windows: one browser process per profile.** The `Vela.exe` that holds a profile's single-instance mutex (`SingleInstance.TryAcquire` in `Program.Main`) is that profile's only browser process; it opens the profile's own `Profiles\<id>\profile.db` (the profile registry lives in the common `orion.db`; see `docs_ai/profile_storage.md`) and serves `open`, `quit`, profile-change and notification-activation requests from other processes over a named pipe (`Services/SingleInstance.cs`). Other `Vela.exe` processes exist but never initialize the core: a launch for an already-running profile (e.g. the OS opening a URL) forwards `open` and returns from `Main`, and under Blink CEF re-launches `Vela.exe` with `--type=` for its renderer/GPU/utility children, which exit from `CheckBrowserSubprocess()`. Consequently the `CoreApi` in a browser process serves exactly one profile: one `ProfileHost`, one activated extension world, a per-plugin extension scheme table (`docs_ai/web_extensions_porting.md` 3.2).
 
 **Linux: everything in one process.** One `CoreApi`, one shared database, every profile attached to the same core with both of its worlds (normal + private).
 
@@ -545,10 +542,10 @@ Or via **Test Explorer** in Visual Studio (the project is part of `Orion.slnx` a
 
 ### Build System
 - WebKit is built via vcpkg overlay port (`ports/webkit-win/`), not manually
-- Source comes from a pruned tarball in GCS that the `kagisearch/webkit` CI publishes for every commit on an `*orion-windows*` branch; there is no clone fallback, so a `WEBKIT_REF` with no published tarball fails the port
+- Source is upstream WebKit at the commit in `ports/webkit-win/WEBKIT_REF`, with `ports/webkit-win/patches/` applied on top; it is fetched during the build and compiled locally, then cached in vcpkg's local binary cache
 - The portfile uses `vcpkg_cmake_configure` / `vcpkg_cmake_build` with clang-cl
 - Build tools (Perl, Python, Ruby, Gperf) are auto-acquired by vcpkg via `vcpkg_find_acquire_program`
-- To update the WebKit version, change the `REF` commit SHA in `ports/webkit-win/portfile.cmake`
+- To update the WebKit version, change the commit SHA in `ports/webkit-win/WEBKIT_REF` (and refresh the patches if they no longer apply)
 
 ### C API Ref Counting — rules of thumb
 

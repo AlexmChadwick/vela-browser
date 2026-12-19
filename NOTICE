@@ -1,0 +1,27 @@
+Vela
+Copyright 2026 Vela contributors
+
+This product is a community fork of "Orion for Windows" and includes software
+developed by Kagi Inc. (https://github.com/kagisearch/orion-windows).
+
+  Orion for Windows
+  Copyright 2026 Kagi Inc.
+  Licensed under the Apache License, Version 2.0.
+
+Vela is derived from Orion for Windows and is distributed under the same
+Apache License, Version 2.0 (see the LICENSE file). Changes made in this fork
+include renaming the product, replacing the application logo, and changing
+the application identifier and data folder.
+
+Vela is not affiliated with, sponsored by, or endorsed by Kagi Inc. "Orion"
+and "Kagi" are trademarks of Kagi Inc.; the Apache License does not grant
+permission to use them.
+
+Third-party components
+----------------------
+
+Vela builds on and redistributes third-party software, each under its own
+license, including (non-exhaustively): WebKit, the Chromium Embedded Framework
+(CEF) and Chromium, the Windows App SDK, and the libraries pulled in through
+vcpkg and the orion-linux core module. Consult each component's own license
+files for their terms.

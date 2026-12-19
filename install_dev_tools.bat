@@ -21,30 +21,22 @@ if defined VSPATH (
     "%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\setup.exe" modify --installPath "%VSPATH%" --config "%~dp0.vsconfig" --passive
 ) else (
     echo === Installing Visual Studio Community 2026 with required workloads ===
-    winget install --source winget --id Microsoft.VisualStudio.Community --exact --accept-source-agreements --accept-package-agreements --override "--passive --config %~dp0.vsconfig"
+    powershell -NoProfile -Command "Invoke-WebRequest -Uri 'https://aka.ms/vs/18/stable/vs_community.exe' -OutFile '%temp%\vs_community.exe'"
+    if errorlevel 1 (
+        echo ERROR: could not download the Visual Studio bootstrapper
+        exit /b 1
+    )
+    "%temp%\vs_community.exe" --passive --wait --norestart --config "%~dp0.vsconfig"
 )
-
-REM Install Google Cloud SDK if not already installed.
-where gcloud >nul 2>nul
-if errorlevel 1 (
-    echo.
-    echo === Installing Google Cloud SDK ===
-    winget install --source winget --id Google.CloudSDK --exact --accept-source-agreements --accept-package-agreements
-) else (
-    echo.
-    echo === Google Cloud SDK already installed, skipping ===
-)
-
-
 
 echo.
 echo === Done ===
 echo.
 echo Next steps:
 echo   1. Restart your terminal to pick up PATH changes
-echo   2. Run: gcloud auth login
-echo   3. Verify GCS access: scripts\gsutil.cmd ls gs://kagi-orion-windows-artifacts/
-echo   4. Run setup_orion_gtk_submodule.bat
+echo   2. Run setup_orion_gtk_submodule.bat
+echo   3. Run update_core_module.bat, then open Orion.slnx and build
+echo      (the first build compiles WebKit locally and takes hours)
 echo.
 echo   NOTE: Webkit projects exist in the solution, but are by default not generated.
 echo   Visual Studio might complain about some projects failing to load, but this is OK.
