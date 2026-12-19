@@ -141,7 +141,7 @@
                         FontWeight="Bold"
                         Text="Popular Extensions" />
                     <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap">
-                        Orion supports both Chrome and Firefox extensions. We made a
+                        Vela supports both Chrome and Firefox extensions. We made a
                         selection of a few popular ones below. To add an extension, just click
                         "Get" to install and enable the extension.
                     </TextBlock>

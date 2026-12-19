@@ -274,13 +274,13 @@ static void orionDebugSchemeStart(WKPageConfigurationRef, WKURLSchemeTaskRef tas
         auto version = getOrionVersionString();
         body =
             "<!DOCTYPE html><html><head><meta charset='utf-8'>"
-            "<title>Orion Debug Info</title>"
+            "<title>Vela Debug Info</title>"
             "<style>"
             "body{font-family:system-ui,sans-serif;max-width:600px;margin:40px auto;"
             "color:#e0e0e0;background:#1a1a2e}"
             "h1{color:#7eb8da}dt{font-weight:600;margin-top:12px}dd{margin:2px 0 0 0;color:#b0b0b0}"
             "</style></head><body>"
-            "<h1>Orion Debug Info</h1><dl>"
+            "<h1>Vela Debug Info</h1><dl>"
             "<dt>Version</dt><dd>" + version + "</dd>"
             "<dt>Engine</dt><dd>WebKit</dd>"
             "<dt>Build</dt><dd>Debug</dd>"

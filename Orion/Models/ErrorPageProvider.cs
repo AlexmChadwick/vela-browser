@@ -25,7 +25,7 @@ namespace Orion
         {
             string baseDir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!;
 
-            string logoPath = Path.Combine(baseDir, "Assets", "orion-logo-64.png");
+            string logoPath = Path.Combine(baseDir, "Assets", "vela-logo-64.png");
             if (File.Exists(logoPath))
                 _logoDataUri = "data:image/png;base64," + Convert.ToBase64String(File.ReadAllBytes(logoPath));
 

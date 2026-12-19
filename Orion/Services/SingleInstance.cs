@@ -7,7 +7,7 @@ using System.Threading;
 namespace Orion
 {
     /// <summary>
-    /// One Orion process per profile: a named mutex declares ownership of a
+    /// One Vela process per profile: a named mutex declares ownership of a
     /// profile, and a named pipe lets a would-be duplicate process forward an
     /// "open" request to the owner instead of starting a second instance.
     /// </summary>
@@ -21,10 +21,10 @@ namespace Orion
         private static volatile bool _stopping;
 
         private static string MutexName(long profileId)
-            => $@"Local\Orion.com.kagi.orion.Profile.{profileId}";
+            => $@"Local\{AppIdentity.ObjectNamePrefix}.Profile.{profileId}";
 
         private static string PipeName(long profileId)
-            => $"Orion.com.kagi.orion.Profile.{profileId}";
+            => $"{AppIdentity.ObjectNamePrefix}.Profile.{profileId}";
 
         /// <summary>
         /// Returns true when this process now owns the profile. Returns false
@@ -174,7 +174,7 @@ namespace Orion
         /// <summary>
         /// Starts the request listener for the owning process; the callbacks
         /// run on the UI thread once per forwarded request. "quit" arrives
-        /// from another profile's process whose user confirmed Quit Orion —
+        /// from another profile's process whose user confirmed Quit Vela —
         /// quit without asking again. <paramref name="onNotify"/> receives the
         /// payload of each forwarded notification activation ("notify <payload>",
         /// see <see cref="ForwardNotificationActivation"/>).

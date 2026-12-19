@@ -137,7 +137,7 @@ namespace Orion
                 Action = () => _ = ViewModel.UndoCloseTab(),
             };
 
-            Shortcuts["Exit"] = new() { Key = VirtualKey.Q, Modifiers = VirtualKeyModifiers.Control, DisplayName = "Quit Orion", IsReserved = true, Action = () => DispatcherQueue.TryEnqueue(() => RequestExitAll(quitAllProfiles: true)) };
+            Shortcuts["Exit"] = new() { Key = VirtualKey.Q, Modifiers = VirtualKeyModifiers.Control, DisplayName = "Quit Vela", IsReserved = true, Action = () => DispatcherQueue.TryEnqueue(() => RequestExitAll(quitAllProfiles: true)) };
 
             Shortcuts["ToggleFullscreen"] = new() { Key = VirtualKey.F11, Modifiers = VirtualKeyModifiers.None, DisplayName = "Toggle Full Screen", IsReserved = true, Action = ToggleFullscreen };
 

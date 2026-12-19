@@ -25,7 +25,7 @@ struct RegistryProfile {
     std::string keyboard_shortcut;
 };
 
-// The common (cross-profile) database: %LOCALAPPDATA%\com.kagi.orion\data\
+// The common (cross-profile) database: %LOCALAPPDATA%\io.github.alexmchadwick.vela\data\
 // orion.db. Holds the profile registry (which profiles exist, their names,
 // icons, ENGINES, order, the default flag) and app-wide settings shared by
 // every profile. Owned by the facade, UI-thread only, synchronous sqlite —

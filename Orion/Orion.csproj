@@ -6,8 +6,9 @@
     <LangVersion>preview</LangVersion>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <RootNamespace>Orion</RootNamespace>
+    <AssemblyName>Vela</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <ApplicationIcon>Assets\orion.ico</ApplicationIcon>
+    <ApplicationIcon>Assets\vela.ico</ApplicationIcon>
     <Platforms>x64</Platforms>
     <RuntimeIdentifiers>win-x86;win-x64;win-arm64</RuntimeIdentifiers>
     <UseWinUI>true</UseWinUI>
