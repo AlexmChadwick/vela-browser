@@ -1,0 +1,27 @@
+--- a/Source/WebKit/UIProcess/win/WebView.cpp
++++ b/Source/WebKit/UIProcess/win/WebView.cpp
+@@ -28,6 +28,7 @@
+ #include "WebView.h"
+ 
+ #include "APIPageConfiguration.h"
++#include "WebURLSchemeHandler.h"
+ #include "DrawingAreaProxyCoordinatedGraphics.h"
+ #include "Logging.h"
+ #include "NativeWebKeyboardEvent.h"
+@@ -242,7 +243,16 @@
+     Ref pageConfiguration = configuration.copy();
+     pageConfiguration->preferences().setAllowTestOnlyIPC(pageConfiguration->allowTestOnlyIPC());
+     WebProcessPool& processPool = pageConfiguration->processPool();
++    // Vela: snapshot the configuration's custom URL scheme handlers before the
++    // configuration is moved into the page, then register them on the page as
++    // WKWebView does on Cocoa. Without this, navigations to custom schemes are
++    // sent to the network process and fail with "Unsupported protocol".
++    Vector<std::pair<String, Ref<WebURLSchemeHandler>>> urlSchemeHandlers;
++    for (auto& pair : pageConfiguration->urlSchemeHandlers())
++        urlSchemeHandlers.append({ pair.key, pair.value.copyRef() });
+     lazyInitialize(m_page, processPool.createWebPage(*m_pageClient, WTF::move(pageConfiguration)));
++    for (auto& pair : urlSchemeHandlers)
++        m_page->setURLSchemeHandlerForScheme(WTF::move(pair.second), pair.first);
+ 
+     auto& configurationFromPage = m_page->configuration();
+     m_page->initializeWebPage(configurationFromPage.openedSite(), configurationFromPage.initialSandboxFlags(), configurationFromPage.initialReferrerPolicy());

@@ -32,10 +32,12 @@
 
   <!-- vcpkg binary caching and gsutil PATH setup.
        MSBuild blocks System.Environment.SetEnvironmentVariable as a property function,
-       so we use an inline task to set env vars in the MSBuild process before vcpkg runs.
-       Requires: gcloud auth login (for GCS credentials) -->
+       so we use an inline task to set env vars in the MSBuild process before vcpkg runs. -->
   <PropertyGroup>
-    <_VcpkgBinarySources>clear;x-gcs,gs://kagi-orion-windows-artifacts/,readwrite</_VcpkgBinarySources>
+    <!-- Vela: Kagi's GCS cache is private, so the default is vcpkg's local cache
+         (%LOCALAPPDATA%\vcpkg\archives). Set VELA_VCPKG_BINARY_SOURCES to use a shared one. -->
+    <_VcpkgBinarySources>$(VELA_VCPKG_BINARY_SOURCES)</_VcpkgBinarySources>
+    <_VcpkgBinarySources Condition="'$(_VcpkgBinarySources)' == ''">clear;default,readwrite</_VcpkgBinarySources>
     <VcpkgAdditionalInstallOptions>--z-tool-data-file="$(MSBuildThisFileDirectory)vcpkg-tools.json"</VcpkgAdditionalInstallOptions>
   </PropertyGroup>
   <UsingTask TaskName="_SetEnvVar" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
@@ -52,6 +54,7 @@
   <ItemGroup>
     <_ZVcpkgInstallManifestDependenciesInputs Include="$(MSBuildThisFileDirectory)ports\webkit-win\portfile.cmake" />
     <_ZVcpkgInstallManifestDependenciesInputs Include="$(MSBuildThisFileDirectory)ports\webkit-win\WEBKIT_REF" />
+    <_ZVcpkgInstallManifestDependenciesInputs Include="$(MSBuildThisFileDirectory)ports\webkit-win\patches\*.patch" />
     <_ZVcpkgInstallManifestDependenciesInputs Include="$(MSBuildThisFileDirectory)ports\webkit-win\vcpkg.json" />
     <_ZVcpkgInstallManifestDependenciesInputs Include="$(MSBuildThisFileDirectory)ports\webkit-win\webkit-options.cmake" />
     <_ZVcpkgInstallManifestDependenciesInputs Include="$(MSBuildThisFileDirectory)ports\zlib-ng\portfile.cmake" />

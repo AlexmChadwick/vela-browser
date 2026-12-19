@@ -58,6 +58,8 @@ ROOT = Path(os.getcwd())
 VENDOR_DIR = ROOT / "vendor"
 CEF_DIR = VENDOR_DIR / "cef"                    # unified target for both official & source
 VERSION_FILE = VENDOR_DIR / "CEF_VERSION"
+# Vela: tracked default pin, used when vendor/CEF_VERSION does not exist yet.
+DEFAULT_VERSION_FILE = ROOT / "CEF_VERSION"
 INSTALLED_VERSION_FILE = CEF_DIR / "INSTALLED_CEF_VERSION"
 
 # Source build paths.
@@ -186,7 +188,9 @@ Examples:
 
 def read_version_file() -> str:
     if not VERSION_FILE.exists():
-        return ""
+        if not DEFAULT_VERSION_FILE.exists():
+            return ""
+        return DEFAULT_VERSION_FILE.read_text(encoding="utf-8").strip()
     return VERSION_FILE.read_text(encoding="utf-8").strip()
 
 

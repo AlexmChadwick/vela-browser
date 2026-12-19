@@ -1,9 +1,7 @@
 # --- Source acquisition ---
-# The source is a pruned tarball published to GCS by the webkit repo's CI for
-# every orion-windows commit: no test suites, no website content.
-#
-# scripts/fetch_webkit_src.py.cmd puts it in DOWNLOADS before vcpkg runs,
-# because vcpkg builds its own PATH for portfiles and gcloud is not on it.
+# The source is a pruned tarball of upstream WebKit at WEBKIT_REF (no test
+# suites, no website content). scripts/fetch_webkit_src.py.cmd creates it in
+# DOWNLOADS from GitHub before vcpkg runs.
 file(READ "${CMAKE_CURRENT_LIST_DIR}/WEBKIT_REF" WEBKIT_REF)
 string(STRIP "${WEBKIT_REF}" WEBKIT_REF)
 
@@ -11,13 +9,17 @@ set(WEBKIT_ARCHIVE "${DOWNLOADS}/webkit-src-${WEBKIT_REF}.tar.zst")
 if(NOT EXISTS "${WEBKIT_ARCHIVE}")
     message(FATAL_ERROR
         "No WebKit source tarball for ${WEBKIT_REF}.\n"
-        "Run scripts/fetch_webkit_src.py.cmd, or push the ref to an "
-        "*orion-windows* branch so its CI publishes one.")
+        "Run scripts/fetch_webkit_src.py.cmd to create it from upstream WebKit.")
 endif()
 
+# Vela: the source is upstream WebKit (WebKit/WebKit on GitHub) at WEBKIT_REF,
+# plus the small Windows fixes in patches/ that Kagi's private fork carried.
+file(GLOB WEBKIT_PATCHES "${CMAKE_CURRENT_LIST_DIR}/patches/*.patch")
+list(SORT WEBKIT_PATCHES)
 vcpkg_extract_source_archive(SOURCE_PATH
     ARCHIVE "${WEBKIT_ARCHIVE}"
     SOURCE_BASE "${WEBKIT_REF}"
+    PATCHES ${WEBKIT_PATCHES}
 )
 
 # WebKit requires Perl during the build (code generation scripts)
