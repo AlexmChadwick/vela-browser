@@ -407,6 +407,9 @@ extern "C" __declspec(dllexport) void AddHistoryEntry(int64_t profile_id, const 
     g_core_api->create_history_entry(q, [](orion::CreateHistoryEntryReply) {});
 }
 
+// Core handle for exports_omnibox.cpp (g_core_api is file-static).
+std::shared_ptr<orion::CoreApi> orionOmniboxCoreApi() { return g_core_api; }
+
 extern "C" __declspec(dllexport) HistoryEntryNative* GetRecentHistory(int64_t profile_id, int* outCount)
 {
     *outCount = 0;

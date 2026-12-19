@@ -289,6 +289,11 @@ public:
     void get_history_entries(ProfileHistoryQuery query, Cb<GetHistoryEntriesReply> cb);
 
     void get_history_entries_by_query(GetHistoryEntryIdsQuery query, Cb<GetHistoryEntriesReply> cb);
+
+    // Address-bar suggestions: matching history aggregated per address (visit
+    // count, last visit, all entry ids), most-visited first. Never blocks the
+    // caller; the reply arrives on the calling thread's run loop.
+    void get_history_suggestions(HistorySuggestionsQuery query, Cb<GetHistorySuggestionsReply> cb);
     void create_history_entry(CreateHistoryEntryQuery query, Cb<CreateHistoryEntryReply> cb);
     void delete_history_entries(const std::vector<HistoryEntryId>& ids, Cb<Error> cb);
     void clear_history_entries(ProfileHistoryQuery query, Cb<Error> cb);

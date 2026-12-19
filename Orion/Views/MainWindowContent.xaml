@@ -418,6 +418,7 @@
 
                     <!--  Address Bar Container  -->
                     <Border
+                        x:Name="AddressBarContainer"
                         Grid.Column="1"
                         Height="32"
                         VerticalAlignment="Center"
@@ -438,9 +439,11 @@
                                 Background="Transparent"
                                 BorderThickness="0"
                                 GotFocus="AddressBarTextBox_GotFocus"
-                                KeyDown="AddressBarTextBox_KeyDown"
+                                LostFocus="AddressBarTextBox_LostFocus"
+                                Paste="AddressBarTextBox_Paste"
                                 PlaceholderText="Search or enter address"
-                                PreviewKeyDown="AddressBarTextBox_PreviewKeyDown" />
+                                PreviewKeyDown="AddressBarTextBox_PreviewKeyDown"
+                                TextChanged="AddressBarTextBox_TextChanged" />
                             <!--  Refresh Button  -->
                             <Button
                                 x:Name="RefreshButton"
@@ -734,6 +737,9 @@
 
                         <!--  Autofill credential picker  -->
                         <controls:AutofillPopup x:Name="AutofillPicker" />
+
+                        <!--  Address-bar suggestion dropdown (a Popup anchored below the address bar)  -->
+                        <controls:OmniboxPopup x:Name="OmniboxDropdown" />
 
                         <!--  Media-capture consent prompt (anchors below the toolbar)  -->
                         <controls:PermissionPrompt x:Name="PermissionPromptControl" />

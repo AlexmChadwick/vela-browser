@@ -91,7 +91,7 @@ namespace Orion
                 CloseWebContextMenu();
                 if (tab == ViewModel.ActiveTab)
                 {
-                    AddressBarTextBox.Text = BrowserTab.AddressBarTextForUrl(url);
+                    SetAddressBarText(BrowserTab.AddressBarTextForUrl(url));
                     // Only the active tab can own an open prompt.
                     PermissionPromptControl.DismissForNavigation(url);
                 }
