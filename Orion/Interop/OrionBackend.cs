@@ -127,7 +127,7 @@ namespace Orion
         public IntPtr VerificationCode;
     }
 
-    public static class OrionBackend
+    public static partial class OrionBackend
     {
         // Delegate definitions
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -313,6 +313,9 @@ namespace Orion
             public DevToolsViewChangedCallback? DevToolsViewChanged;
             public CloseRequestedCallback? CloseRequested;
             public AuthCredentialsRequestedCallback? AuthCredentialsRequested;
+            public SelectedTextReceivedCallback? SelectedTextReceived;
+            public JavaScriptDialogRequestedCallback? JavaScriptDialogRequested;
+            public JavaScriptDialogDismissedCallback? JavaScriptDialogDismissed;
         }
 
         // ───── Popup (window.open) support ────────────────────────────────────

@@ -90,6 +90,24 @@ public:
     virtual void respondToAuthCredentials(int64_t requestId, bool allow,
         const wchar_t* username, const wchar_t* password) = 0;
 
+    // Requests the main frame's current selection as text. The result
+    // arrives via the view's selectedTextReceived callback with the same
+    // requestId (exactly once while the view is alive).
+    virtual void requestSelectedText(HWND hwnd, int64_t requestId) = 0;
+    // Resolves a JavaScript dialog raised via the view's
+    // javaScriptDialogRequested callback. accept: OK pressed (beforeunload:
+    // leave the page); userInput: prompt()'s text (null for other kinds).
+    // Unknown ids (view already gone, dialog dismissed) are ignored.
+    virtual void respondToJavaScriptDialog(int64_t requestId, bool accept, const wchar_t* userInput) = 0;
+    // Spell-checking while typing in editable fields. languages: comma-
+    // separated BCP-47 dictionary names (e.g. "en-US,de"); empty = engine
+    // default. Applies to all views, open ones included. No-op where the
+    // engine has no spell-checker (WebKit on Windows).
+    virtual void setSpellCheck(bool enabled, const wchar_t* languages) = 0;
+    // Removes website data for the profile the view belongs to. flags is a
+    // bitmask of WebsiteDataType values (browser_engine_types.h).
+    virtual void clearWebsiteData(HWND hwnd, int32_t flags) = 0;
+
     // The engine's half of the core module's WebExtensions host contract
     // (script_bridge.h; the facade's bridge hosts forward to it). WebKit
     // returns its bridge; CEF returns nullptr (extensions disabled).

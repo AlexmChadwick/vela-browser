@@ -73,3 +73,13 @@ void setUseDarkAppearance(bool useDarkAppearance);
 void respondToMediaAccessPermission(int64_t requestId, bool allow);
 void respondToAuthCredentials(int64_t requestId, bool allow,
     const wchar_t* username, const wchar_t* password);
+// Requests the main frame's selection text; the result arrives via the view's
+// selectedTextReceived callback with the same requestId.
+void requestSelectedText(HWND hwnd, int64_t requestId);
+// Resolves a JavaScript dialog raised via javaScriptDialogRequested.
+void respondToJavaScriptDialog(int64_t requestId, bool accept, const wchar_t* userInput);
+// Spell-check while typing (Blink only; no-op on WebKit). languages:
+// comma-separated dictionary names, empty = engine default.
+void setSpellCheck(bool enabled, const wchar_t* languages);
+// Removes website data (WebsiteDataType bitmask) for the view's profile.
+void clearWebsiteData(HWND hwnd, int32_t flags);

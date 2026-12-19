@@ -351,6 +351,11 @@ public:
     );
     // Delete all settings rows for a profile
     Error delete_settings(ProfileId profile_id);
+    // Delete the profile's settings rows whose key matches (invert == false)
+    // or does not match (invert == true) a SQL LIKE pattern, '\\' being the
+    // escape character. Rows are removed without change notifications:
+    // callers use this for reset-to-defaults flows that relaunch afterwards.
+    Error delete_settings_matching(ProfileId profile_id, const std::string& like_pattern, bool invert);
 
     //-------------------------------------------------------------------------
     // Extensions

@@ -49,6 +49,14 @@ void respondToWebKitAuthChallenge(int64_t requestId, bool allow,
     const wchar_t* username, const wchar_t* password);
 void cancelWebKitAuthChallengesForView(HWND viewHwnd);
 void cancelAllWebKitAuthChallenges();
+
+// JavaScript dialogs parked while the app shows its own dialog (raised via
+// BrowserWindowClient::javaScriptDialogRequested). accept: OK pressed;
+// userInput: prompt() text. The sweeps answer any dialog still pending when
+// its view closes or the engine shuts down (cancel result).
+void respondToWebKitJavaScriptDialog(int64_t requestId, bool accept, const wchar_t* userInput);
+void cancelWebKitJavaScriptDialogsForView(HWND viewHwnd);
+void cancelAllWebKitJavaScriptDialogs();
 // Profile-default UA applied to every page at creation (window.open popups
 // included); per-view setUserAgent overwrites it. Empty = WebKit's own UA.
 void setWebKitDefaultUserAgent(const std::wstring& userAgent);
@@ -82,6 +90,11 @@ public:
     void findInPage(const char* text, bool forward, bool findNext);
     // Ends the find session and hides match highlights.
     void stopFindInPage();
+    // Async read of the main frame's selection; the result arrives via the
+    // client's selectedTextReceived with the same requestId.
+    void requestSelectedText(int64_t requestId);
+    // Removes website data (WebsiteDataType bitmask) from this view's data store.
+    void clearWebsiteDataTypes(int32_t flags);
     // Async snapshot of the visible viewport (JPEG, at most maxPixelWidth
     // wide; 0 = native size); result arrives via the client's snapshotTaken.
     void takeSnapshot(int32_t maxPixelWidth);
