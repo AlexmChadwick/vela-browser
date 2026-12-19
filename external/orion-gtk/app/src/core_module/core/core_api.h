@@ -184,6 +184,11 @@ public:
     // Delete all settings rows for a profile
     void delete_settings(ProfileId profile_id, Cb<Error> cb);
 
+    // Delete the profile's settings rows whose key matches (invert == false)
+    // or does not match (invert == true) the SQL LIKE pattern ('\\' escapes).
+    // Observers are not notified; see ProfilesDb::delete_settings_matching.
+    void delete_settings_matching(ProfileId profile_id, std::string like_pattern, bool invert, Cb<Error> cb);
+
     Observable<ProfilesChange>& profiles_change() const { return *m_profiles_change; }
     void set_selected_window_id(SetSelectedWindowIdQuery query, Cb<Error> cb);
 

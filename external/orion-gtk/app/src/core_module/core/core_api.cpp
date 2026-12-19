@@ -3211,6 +3211,17 @@ CoreApi::delete_settings(ProfileId profile_id, Cb<Error> cb)
 }
 
 void
+CoreApi::delete_settings_matching(ProfileId profile_id, std::string like_pattern, bool invert, Cb<Error> cb)
+{
+    dispatch(on_disk_thread(), [guard=shared_from_this(),this,profile_id,like_pattern=std::move(like_pattern),invert] {
+        VERIFY(m_profiles_db->delete_settings_matching(profile_id, like_pattern, invert));
+        SUCCEED();
+    }).then_or_error([cb=std::move(cb)](Error err) {
+        cb(err);
+    });
+}
+
+void
 CoreApi::restore_snapshot(RestoreSnapshotQuery query, Cb<RestoreSnapshotReply> cb)
 {
     auto windows_change = std::make_shared<WindowsChange>();

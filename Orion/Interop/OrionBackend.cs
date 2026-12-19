@@ -322,6 +322,9 @@ namespace Orion
             public CloseRequestedCallback? CloseRequested;
             public AuthCredentialsRequestedCallback? AuthCredentialsRequested;
             public AudioStateChangedCallback? AudioStateChanged;
+            public SelectedTextReceivedCallback? SelectedTextReceived;
+            public JavaScriptDialogRequestedCallback? JavaScriptDialogRequested;
+            public JavaScriptDialogDismissedCallback? JavaScriptDialogDismissed;
         }
 
         // ───── Popup (window.open) support ────────────────────────────────────

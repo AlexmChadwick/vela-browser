@@ -58,6 +58,9 @@ enum WebContextMenuCommand {
     WebContextMenuCommandPrint          = 11,
     WebContextMenuCommandSaveUrl        = 12,  // arg = URL to download
     WebContextMenuCommandInspectElement = 13,  // x/y = the request's coordinates
+    WebContextMenuCommandPasteAndMatchStyle = 14,
+    WebContextMenuCommandReplaceMisspelling = 15,  // arg = the replacement word (Blink only)
+    WebContextMenuCommandAddToDictionary    = 16,  // arg = the word to add (Blink only)
 };
 
 // Context for an engine-requested menu. Strings are borrowed UTF-8, valid
@@ -78,4 +81,6 @@ typedef struct ContextMenuRequest {
     const char* pageUrl;
     const char* selectionText;
     const char* linkText;
+    const char* misspelledWord;       // misspelled word under the cursor, or empty
+    const char* spellingSuggestions;  // newline-separated dictionary suggestions, or empty
 } ContextMenuRequest;

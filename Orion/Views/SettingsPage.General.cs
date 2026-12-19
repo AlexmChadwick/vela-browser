@@ -12,6 +12,7 @@ namespace Orion
         private void LoadGeneralSettings()
         {
             _isLoadingSettings = true;
+            RefreshDefaultBrowserState();
 
             // settings::general::app_opens_with — app-wide (common orion.db),
             // enum, default: all_non_private_windows_from_last_session
@@ -189,9 +190,44 @@ namespace Orion
                 HomepageTextBox.Text, "https://kagi.com/");
         }
 
-        private void SetDefaultBrowser_Click(object _sender, RoutedEventArgs _e)
+        private Microsoft.UI.Xaml.DispatcherTimer? _defaultBrowserPoll;
+
+        /// <summary>Shows whether Vela is the default browser, offering to make it so if not.</summary>
+        private void RefreshDefaultBrowserState()
         {
-            // TODO: Set Orion as default browser via Windows settings
+            bool isDefault = DefaultBrowser.IsDefault();
+            DefaultBrowserText.Text = isDefault
+                ? "Vela is your default browser."
+                : "Vela is not your default browser.";
+            SetDefaultBrowserButton.Content = "Make Default";
+            SetDefaultBrowserButton.Visibility = isDefault ? Visibility.Collapsed : Visibility.Visible;
+            if (isDefault)
+                StopDefaultBrowserPoll();
+        }
+
+        private void StopDefaultBrowserPoll()
+        {
+            _defaultBrowserPoll?.Stop();
+            _defaultBrowserPoll = null;
+        }
+
+        private async void SetDefaultBrowser_Click(object _sender, RoutedEventArgs _e)
+        {
+            bool opened = await DefaultBrowser.RequestDefaultAsync();
+            DefaultBrowserText.Text = opened
+                ? "Windows doesn't let apps change this silently. Choose Vela in the Settings window that just opened."
+                : "Vela could not open Windows Settings. Open Settings > Apps > Default apps and choose Vela.";
+
+            // The choice happens outside the app: poll for it while this page is up.
+            StopDefaultBrowserPoll();
+            _defaultBrowserPoll = new Microsoft.UI.Xaml.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+            _defaultBrowserPoll.Tick += (_, _) =>
+            {
+                if (DefaultBrowser.IsDefault())
+                    RefreshDefaultBrowserState();
+            };
+            _defaultBrowserPoll.Start();
+            Unloaded += (_, _) => StopDefaultBrowserPoll();
         }
     }
 }

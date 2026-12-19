@@ -1245,6 +1245,36 @@ ProfilesDb::delete_settings(ProfileId profile_id)
 }
 
 Error
+ProfilesDb::delete_settings_matching(ProfileId profile_id, const std::string& like_pattern, bool invert)
+{
+    if (profile_id == ProfileId(0)) {
+        RAISE(ErrorCode::argument, "profile_id is not set");
+    }
+    if (like_pattern.empty()) {
+        RAISE(ErrorCode::argument, "like_pattern is empty");
+    }
+
+    std::string sql = invert
+        ? R"(
+            DELETE FROM settings
+            WHERE profile_id = ?1 AND key NOT LIKE ?2 ESCAPE '\';
+        )"
+        : R"(
+            DELETE FROM settings
+            WHERE profile_id = ?1 AND key LIKE ?2 ESCAPE '\';
+        )";
+
+    std::vector<DbVariant> args = {
+        profile_id.value,
+        like_pattern,
+    };
+
+    VERIFY(m_db->exec(sql, args));
+
+    SUCCEED();
+}
+
+Error
 settings::get_isetting_for_setting_key(std::string key, const settings::ISetting** out_setting)
 {
     if(!out_setting) RAISE(ErrorCode::argument, "got nullptr for out parameter");

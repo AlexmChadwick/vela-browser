@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.InteropServices;
 
 namespace Orion
@@ -22,7 +23,9 @@ namespace Orion
         string SourceUrl,
         string PageUrl,
         string SelectionText,
-        string LinkText)
+        string LinkText,
+        string MisspelledWord = "",
+        IReadOnlyList<string>? SpellingSuggestions = null)
     {
         /// <summary>
         /// Copies a borrowed ContextMenuRequestNative* into a managed record.
@@ -46,7 +49,10 @@ namespace Orion
                 Marshal.PtrToStringUTF8(native.sourceUrl) ?? "",
                 Marshal.PtrToStringUTF8(native.pageUrl) ?? "",
                 Marshal.PtrToStringUTF8(native.selectionText) ?? "",
-                Marshal.PtrToStringUTF8(native.linkText) ?? "");
+                Marshal.PtrToStringUTF8(native.linkText) ?? "",
+                Marshal.PtrToStringUTF8(native.misspelledWord) ?? "",
+                (Marshal.PtrToStringUTF8(native.spellingSuggestions) ?? "")
+                    .Split('\n', StringSplitOptions.RemoveEmptyEntries));
         }
     }
 
@@ -84,6 +90,7 @@ namespace Orion
         // Search queries and label previews from arbitrarily large selections.
         private const int MaxSearchQueryLength = 500;
         private const int MaxLabelPreviewLength = 30;
+        private const int MaxSpellingSuggestions = 5;
 
         /// <summary>
         /// searchEngineName/searchUrlTemplate: default engine for the
@@ -123,6 +130,19 @@ namespace Orion
                 items.Add(new("Open Image in New Tab", AppAction: WebContextMenuAppAction.OpenInNewTab, Arg: context.SourceUrl));
                 items.Add(new("Copy Image Address", AppAction: WebContextMenuAppAction.CopyText, Arg: context.SourceUrl));
                 items.Add(new("Download Image", EngineCommand: WebContextMenuCommand.SaveUrl, Arg: context.SourceUrl));
+            }
+
+            if (isEditable && context.MisspelledWord.Length > 0)
+            {
+                // Blink's spell-checker; WebKit never reports a misspelled word.
+                StartGroup();
+                IReadOnlyList<string> suggestions = context.SpellingSuggestions ?? [];
+                if (suggestions.Count == 0)
+                    items.Add(new("No Spelling Suggestions", IsEnabled: false));
+                foreach (string suggestion in suggestions.Take(MaxSpellingSuggestions))
+                    items.Add(new(suggestion, WebContextMenuCommand.ReplaceMisspelling, Arg: suggestion));
+                items.Add(WebContextMenuItem.Separator);
+                items.Add(new("Add to Dictionary", WebContextMenuCommand.AddToDictionary, Arg: context.MisspelledWord));
             }
 
             if (isEditable)

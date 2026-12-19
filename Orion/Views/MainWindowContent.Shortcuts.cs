@@ -141,6 +141,14 @@ namespace Orion
                 Action = () => _ = ViewModel.UndoCloseTab(),
             };
 
+            // Page-first: web apps may bind these (Ctrl+Shift+C is also Chromium's
+            // inspect-element key). Ctrl+C/V/X/Z/A are deliberately NOT here —
+            // the engines handle them natively.
+            Shortcuts["CopyPageUrl"] = new() { Key = VirtualKey.C, Modifiers = VirtualKeyModifiers.Control | VirtualKeyModifiers.Shift, DisplayName = "Copy Page URL", Action = CopyPageUrl };
+            Shortcuts["CopyUrlAsMarkdown"] = new() { Key = VirtualKey.C, Modifiers = VirtualKeyModifiers.Control | VirtualKeyModifiers.Menu | VirtualKeyModifiers.Shift, DisplayName = "Copy URL as Markdown", Action = CopyUrlAsMarkdown };
+            Shortcuts["OpenFile"] = new() { Key = VirtualKey.O, Modifiers = VirtualKeyModifiers.Control, DisplayName = "Open File", Action = () => _ = ShowOpenFileDialog() };
+            Shortcuts["UseSelectionForFind"] = new() { Key = VirtualKey.E, Modifiers = VirtualKeyModifiers.Control, DisplayName = "Use Selection for Find", Action = UseSelectionForFind };
+
             Shortcuts["Exit"] = new() { Key = VirtualKey.Q, Modifiers = VirtualKeyModifiers.Control, DisplayName = "Quit Vela", IsReserved = true, Action = () => DispatcherQueue.TryEnqueue(() => RequestExitAll(quitAllProfiles: true)) };
 
             Shortcuts["ToggleFullscreen"] = new() { Key = VirtualKey.F11, Modifiers = VirtualKeyModifiers.None, DisplayName = "Toggle Full Screen", IsReserved = true, Action = ToggleFullscreen };

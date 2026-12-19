@@ -23,6 +23,7 @@
 #include "include/cef_find_handler.h"
 #include "include/cef_permission_handler.h"
 #include "include/cef_jsdialog_handler.h"
+#include "include/cef_cookie.h"
 
 #include "download_bridge.h"
 #include "window/orion_webview_tabview_widgets/scripts/autofill_scripts.h"
@@ -239,6 +240,9 @@ struct BrowserEntry
     CefRefPtr<CefRegistration> devToolsRegistration;
     int nextDevToolsMsgId = 1;
     int pendingSnapshotMsgId = 0;  // 0 = no snapshot in flight
+    // DevTools message id of an in-flight selection read -> the request id to
+    // answer via selectedTextReceived.
+    std::unordered_map<int, int64_t> pendingSelectionMsgIds;
     int64_t profileId = 0;
     bool isElementFullscreen = false;
     bool closeInitiated = false;   // close came from our code, not the page
@@ -299,6 +303,14 @@ public:
             return;
         }
 
+        if (auto selection = m_entry->pendingSelectionMsgIds.find(message_id);
+            selection != m_entry->pendingSelectionMsgIds.end()) {
+            int64_t requestId = selection->second;
+            m_entry->pendingSelectionMsgIds.erase(selection);
+            handleSelectionResult(requestId, success, result, result_size);
+            return;
+        }
+
         if (!success || !result || result_size == 0) return;
         if (!m_entry->callbacks.formSubmit) return;
 
@@ -338,6 +350,25 @@ public:
     }
 
 private:
+    // Runtime.evaluate (returnByValue) result for a selection read:
+    // {"result":{"type":"string","value":"..."}}. Anything else (error, no
+    // selection object) reports empty text.
+    void handleSelectionResult(int64_t requestId, bool success, const void* result, size_t result_size)
+    {
+        if (!m_entry->callbacks.selectedTextReceived)
+            return;
+
+        std::string text;
+        if (success && result && result_size != 0) {
+            auto parsed = CefParseJSON(result, result_size, JSON_PARSER_RFC);
+            auto dict = parsed ? parsed->GetDictionary() : nullptr;
+            auto resultDict = dict && dict->HasKey("result") ? dict->GetDictionary("result") : nullptr;
+            if (resultDict && resultDict->GetString("type") == "string" && resultDict->HasKey("value"))
+                text = resultDict->GetString("value").ToString();
+        }
+        m_entry->callbacks.selectedTextReceived(requestId, text.c_str());
+    }
+
     void handleSnapshotResult(bool success, const void* result, size_t result_size)
     {
         if (!m_entry->callbacks.snapshotTaken)
@@ -382,6 +413,11 @@ static bool g_javascript_enabled = true;
 // blocks gesture-less popups before OnBeforePopup fires), 0 = disabled
 // (the app's popup setting owns the policy), 1 = enabled.
 static int g_native_popup_blocking = -1;
+// Spell-check while typing (browser.enable_spellchecking) and its
+// comma-separated dictionary list (spellcheck.dictionaries; empty = leave
+// the engine default).
+static bool g_spellcheck_enabled = true;
+static std::wstring g_spellcheck_languages;
 static void applyEnginePreferences();
 
 // Process-default user agent (CefSettings.user_agent: User-Agent header and
@@ -423,6 +459,43 @@ struct PendingAuthRequest
 
 static std::unordered_map<int64_t, PendingAuthRequest> g_pendingAuthRequests;
 static int64_t g_nextAuthRequestId = 1;
+
+// ---------------------------------------------------------------------------
+// JavaScript dialogs (alert / confirm / prompt / beforeunload), parked the
+// same way until C# resolves them via RespondToJavaScriptDialog. Entries are
+// answered explicitly when their view closes or the engine shuts down, and
+// dropped (the engine already cancelled them) on OnResetDialogState.
+// ---------------------------------------------------------------------------
+
+struct PendingJsDialog
+{
+    CefRefPtr<CefJSDialogCallback> callback;
+    int browserId = 0;
+};
+
+static std::unordered_map<int64_t, PendingJsDialog> g_pendingJsDialogs;
+static int64_t g_nextJsDialogId = 1;
+
+// Parks the dialog and asks C# to show it. Returns false when C# suppresses
+// it (background tab / no UI) or is not wired; nothing stays parked then.
+static bool raiseJsDialog(BrowserEntry& entry, CefRefPtr<CefBrowser> browser, int32_t type,
+    const CefString& originUrl, const CefString& message, const CefString& defaultPrompt,
+    CefRefPtr<CefJSDialogCallback> callback)
+{
+    if (g_shutting_down || !entry.callbacks.javaScriptDialogRequested)
+        return false;
+
+    int64_t requestId = g_nextJsDialogId++;
+    g_pendingJsDialogs[requestId] = { callback, browser->GetIdentifier() };
+    std::wstring wOrigin = originUrl.ToWString();
+    std::wstring wMessage = message.ToWString();
+    std::wstring wDefault = defaultPrompt.ToWString();
+    int32_t handled = entry.callbacks.javaScriptDialogRequested(
+        type, wOrigin.c_str(), wMessage.c_str(), wDefault.c_str(), requestId);
+    if (!handled)
+        g_pendingJsDialogs.erase(requestId);
+    return handled != 0;
+}
 
 static int32_t toWebMediaPermissions(uint32_t cefPermissions)
 {
@@ -642,23 +715,71 @@ public:
             m_entry));
     }
 
-    // CefJSDialogHandler — only beforeunload for now. CEF's default
-    // beforeunload dialog cannot receive input in our foreign-HWND embedding,
-    // and an unanswered dialog deadlocks the close path (destroyBrowserView
-    // pumps until OnBeforeClose, which never comes). Auto-continue: the page
-    // closes without a leave-site prompt. alert/confirm/prompt keep the CEF
-    // default until a proper app-drawn dialog exists.
-    // TODO: route JS dialogs (this one included) to a C# PopupDialog like
-    // media permissions, so sites can warn about unsaved changes.
-    bool OnBeforeUnloadDialog(CefRefPtr<CefBrowser> /*browser*/,
-                              const CefString& /*message_text*/,
+    // CefJSDialogHandler — alert/confirm/prompt and beforeunload go to the
+    // app's JavaScript dialog UI (the same C# path the WebKit engine uses):
+    // the dialog is parked and resolved later via RespondToJavaScriptDialog.
+    // CEF's own dialogs cannot receive input in our foreign-HWND embedding.
+    // C# declining (a background tab) suppresses the message instead, which
+    // CEF prefers over answering immediately (it detects alert spam).
+    bool OnJSDialog(CefRefPtr<CefBrowser> browser,
+                    const CefString& origin_url,
+                    JSDialogType dialog_type,
+                    const CefString& message_text,
+                    const CefString& default_prompt_text,
+                    CefRefPtr<CefJSDialogCallback> callback,
+                    bool& suppress_message) override
+    {
+        int32_t type = JavaScriptDialogType::Alert;
+        switch (dialog_type) {
+        case JSDIALOGTYPE_ALERT:   type = JavaScriptDialogType::Alert;   break;
+        case JSDIALOGTYPE_CONFIRM: type = JavaScriptDialogType::Confirm; break;
+        case JSDIALOGTYPE_PROMPT:  type = JavaScriptDialogType::Prompt;  break;
+        }
+        if (raiseJsDialog(*m_entry, browser, type, origin_url, message_text, default_prompt_text, callback))
+            return true;
+        suppress_message = true;
+        return false;
+    }
+
+    // A declined beforeunload prompt lets the navigation proceed (the page
+    // is left), like a dismissed prompt in other browsers' background tabs.
+    bool OnBeforeUnloadDialog(CefRefPtr<CefBrowser> browser,
+                              const CefString& message_text,
                               bool /*is_reload*/,
                               CefRefPtr<CefJSDialogCallback> callback) override
     {
-        orion::log_info("CEF: beforeunload dialog auto-continued (leave-site prompts not supported yet)");
+        CefString origin;
+        if (CefRefPtr<CefFrame> mainFrame = browser->GetMainFrame())
+            origin = mainFrame->GetURL();
+        if (raiseJsDialog(*m_entry, browser, JavaScriptDialogType::BeforeUnload,
+                          origin, message_text, CefString(), callback))
+            return true;
         callback->Continue(true, CefString());
         return true;
     }
+
+    // Navigation or close cancelled whatever dialogs the page had open; the
+    // engine already resolved them, so only the app's UI needs dismissing.
+    void OnResetDialogState(CefRefPtr<CefBrowser> browser) override
+    {
+        if (g_shutting_down) return;
+        int browserId = browser->GetIdentifier();
+        std::vector<int64_t> dismissed;
+        std::erase_if(g_pendingJsDialogs, [browserId, &dismissed](const auto& entry) {
+            if (entry.second.browserId != browserId)
+                return false;
+            dismissed.push_back(entry.first);
+            return true;
+        });
+        if (m_entry->callbacks.javaScriptDialogDismissed) {
+            for (int64_t requestId : dismissed)
+                m_entry->callbacks.javaScriptDialogDismissed(requestId);
+        }
+    }
+
+    // The dialog was resolved (our Continue) or cancelled; nothing is kept
+    // per dialog beyond the parked-callback map, which respond/reset empty.
+    void OnDialogClosed(CefRefPtr<CefBrowser> /*browser*/) override {}
 
     // CefPermissionHandler — getUserMedia / getDisplayMedia. Parks the
     // request and hands the decision to C#, which answers from the persisted
@@ -1265,6 +1386,18 @@ public:
         std::string pageUrl = params->GetPageUrl().ToString();
         std::string selectionText = params->GetSelectionText().ToString();
         std::string linkText = params->GetTitleText().ToString();
+        std::string misspelledWord = params->GetMisspelledWord().ToString();
+        std::string spellingSuggestions;
+        if (!misspelledWord.empty()) {
+            std::vector<CefString> suggestions;
+            if (params->GetDictionarySuggestions(suggestions)) {
+                for (const CefString& suggestion : suggestions) {
+                    if (!spellingSuggestions.empty())
+                        spellingSuggestions += '\n';
+                    spellingSuggestions += suggestion.ToString();
+                }
+            }
+        }
 
         ContextMenuRequest req = {};
         req.x = params->GetXCoord();
@@ -1282,6 +1415,8 @@ public:
         req.pageUrl = pageUrl.c_str();
         req.selectionText = selectionText.c_str();
         req.linkText = linkText.c_str();
+        req.misspelledWord = misspelledWord.c_str();
+        req.spellingSuggestions = spellingSuggestions.c_str();
 
         if (!m_entry->callbacks.contextMenuRequested(&req))
             return false;
@@ -1528,6 +1663,13 @@ void respondToAuthCredentials(int64_t requestId, bool allow,
         pending.callback->Cancel();
 }
 
+void respondToJavaScriptDialog(int64_t requestId, bool accept, const wchar_t* userInput)
+{
+    auto node = g_pendingJsDialogs.extract(requestId);
+    if (node.empty()) return; // view already gone, dialog reset, or cancelled by shutdown
+    node.mapped().callback->Continue(accept, CefString(userInput ? userInput : L""));
+}
+
 void destroyBrowserView(HWND hwnd)
 {
     auto it = g_browsers.find(hwnd);
@@ -1535,6 +1677,14 @@ void destroyBrowserView(HWND hwnd)
         if (it->second->browser) {
             // Dropping a pending request's callback ref makes CEF deny it.
             int browserId = it->second->browser->GetIdentifier();
+            // JavaScript dialogs the page is blocked on get an explicit cancel.
+            std::erase_if(g_pendingJsDialogs,
+                [browserId](auto& entry) {
+                    if (entry.second.browserId != browserId)
+                        return false;
+                    entry.second.callback->Continue(false, CefString());
+                    return true;
+                });
             std::erase_if(g_pendingMediaRequests,
                 [browserId](const auto& entry) { return entry.second.browserId == browserId; });
             std::erase_if(g_pendingAuthRequests,
@@ -1572,6 +1722,10 @@ void cleanBrowserEngine()
     for (auto& [id, pending] : g_pendingAuthRequests)
         pending.callback->Cancel();
     g_pendingAuthRequests.clear();
+
+    for (auto& [id, pending] : g_pendingJsDialogs)
+        pending.callback->Continue(false, CefString());
+    g_pendingJsDialogs.clear();
 
     for (auto& [hwnd, entry] : g_browsers) {
         if (entry->browser) {
@@ -1723,9 +1877,36 @@ static void applyEnginePreferences()
                                          : CEF_CONTENT_SETTING_VALUE_DEFAULT);
     }
 
+    // Chromium's spell-checker (Windows platform checker, so the OS language
+    // packs supply the dictionaries). The context menu offers suggestions and
+    // Add to Dictionary through the app-drawn menu.
+    CefRefPtr<CefValue> spellEnabled = CefValue::Create();
+    spellEnabled->SetBool(g_spellcheck_enabled);
+    setPref("browser.enable_spellchecking", spellEnabled);
+    if (!g_spellcheck_languages.empty()) {
+        std::vector<std::wstring> names;
+        size_t start = 0;
+        while (start <= g_spellcheck_languages.size()) {
+            size_t comma = g_spellcheck_languages.find(L',', start);
+            if (comma == std::wstring::npos)
+                comma = g_spellcheck_languages.size();
+            std::wstring name = g_spellcheck_languages.substr(start, comma - start);
+            if (!name.empty())
+                names.push_back(std::move(name));
+            start = comma + 1;
+        }
+        CefRefPtr<CefListValue> dictionaries = CefListValue::Create();
+        dictionaries->SetSize(names.size());
+        for (size_t i = 0; i < names.size(); i++)
+            dictionaries->SetString(i, CefString(names[i]));
+        CefRefPtr<CefValue> dictionaryList = CefValue::Create();
+        dictionaryList->SetList(dictionaries);
+        setPref("spellcheck.dictionaries", dictionaryList);
+    }
+
     orion::log_info(
-        "CEF: engine preferences applied — minimum font size %d, javascript %d, native popup blocking %d",
-        g_minimum_font_size, g_javascript_enabled ? 1 : 0, g_native_popup_blocking);
+        "CEF: engine preferences applied — minimum font size %d, javascript %d, native popup blocking %d, spellcheck %d",
+        g_minimum_font_size, g_javascript_enabled ? 1 : 0, g_native_popup_blocking, g_spellcheck_enabled ? 1 : 0);
 }
 
 void setMinimumFontSize(int32_t size)
@@ -1792,6 +1973,61 @@ void executeJavaScript(HWND hwnd, const char* script)
         frame->ExecuteJavaScript(script, frame->GetURL(), 0);
 }
 
+// Selection text via the DevTools protocol: CefFrame has no selection getter
+// and the browser process cannot run script for a result any other way. Only
+// the main frame's selection is read (a selection inside an iframe is not
+// seen). Answers exactly once: from the DevTools result, or right away when
+// the request cannot be submitted.
+void requestSelectedText(HWND hwnd, int64_t requestId)
+{
+    auto it = g_browsers.find(hwnd);
+    if (it == g_browsers.end() || !it->second->browser) return;
+    BrowserEntry& entry = *it->second;
+
+    auto params = CefDictionaryValue::Create();
+    params->SetString("expression",
+        "(function() { var s = window.getSelection(); return s ? s.toString() : ''; })()");
+    params->SetBool("returnByValue", true);
+    // Pass 0 and use the returned id: explicit ids that collide with one
+    // already used are silently replaced by CEF.
+    int msgId = entry.browser->GetHost()->ExecuteDevToolsMethod(0, "Runtime.evaluate", params);
+    if (msgId != 0)
+        entry.pendingSelectionMsgIds[msgId] = requestId;
+    else if (entry.callbacks.selectedTextReceived)
+        entry.callbacks.selectedTextReceived(requestId, "");
+}
+
+void setSpellCheck(bool enabled, const wchar_t* languages)
+{
+    g_spellcheck_enabled = enabled;
+    g_spellcheck_languages = languages ? languages : L"";
+    applyEnginePreferences();
+}
+
+void clearWebsiteData(HWND hwnd, int32_t flags)
+{
+    if (!g_cef_initialized) return;
+
+    if (flags & WebsiteDataType::Cookies) {
+        // Empty url + name = every cookie in the global (profile) context.
+        if (CefRefPtr<CefCookieManager> cookies = CefCookieManager::GetGlobalManager(nullptr))
+            cookies->DeleteCookies(CefString(), CefString(), nullptr);
+    }
+    if (flags & WebsiteDataType::Cache) {
+        auto it = g_browsers.find(hwnd);
+        if (it != g_browsers.end() && it->second->browser)
+            it->second->browser->GetHost()->ExecuteDevToolsMethod(0, "Network.clearBrowserCache", nullptr);
+        else
+            orion::log_warning("CEF: clearWebsiteData(cache) — no live view to run the clear on");
+    }
+    if (flags & WebsiteDataType::Storage) {
+        // CEF exposes no clear-all-site-data call, and the DevTools Storage
+        // domain only clears per origin; sweeping every origin is not
+        // possible from here.
+        orion::log_warning("CEF: clearing local storage and databases is not supported on Blink");
+    }
+}
+
 void findInPage(HWND hwnd, const char* text, bool forward, bool findNext)
 {
     auto it = g_browsers.find(hwnd);
@@ -1844,6 +2080,15 @@ void executeContextMenuCommand(HWND hwnd, WebContextMenuCommand command, const c
     case WebContextMenuCommandPaste:     if (frame) frame->Paste(); break;
     case WebContextMenuCommandDelete:    if (frame) frame->Delete(); break;
     case WebContextMenuCommandSelectAll: if (frame) frame->SelectAll(); break;
+    case WebContextMenuCommandPasteAndMatchStyle: if (frame) frame->PasteAndMatchStyle(); break;
+    case WebContextMenuCommandReplaceMisspelling:
+        if (arg && *arg)
+            browser->GetHost()->ReplaceMisspelling(arg);
+        break;
+    case WebContextMenuCommandAddToDictionary:
+        if (arg && *arg)
+            browser->GetHost()->AddWordToDictionary(arg);
+        break;
     case WebContextMenuCommandPrint:     browser->GetHost()->Print(); break;
     case WebContextMenuCommandSaveUrl:
         if (arg && *arg)

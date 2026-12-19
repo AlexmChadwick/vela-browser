@@ -146,6 +146,46 @@ typedef void(__cdecl* AuthCredentialsRequestedCallback)(
 // heard: it keeps reporting 1 while the view is muted (setAudioMuted).
 typedef void(__cdecl* AudioStateChangedCallback)(int32_t isPlayingAudio);
 
+// Kinds of website data ClearWebsiteData can remove (bitmask). Values must
+// stay in sync with the C# OrionBackend.WebsiteDataType enum.
+namespace WebsiteDataType {
+    constexpr int32_t Cookies = 1;
+    constexpr int32_t Cache   = 2;
+    constexpr int32_t Storage = 4;  // local storage, IndexedDB, service workers, ...
+}
+
+// Called with the result of a RequestSelectedText call: the main frame's
+// current selection as UTF-8 (empty when nothing is selected or the capture
+// failed). Fires exactly once per request, on the UI thread, while the view
+// is alive; text is only valid for the duration of the call.
+typedef void(__cdecl* SelectedTextReceivedCallback)(int64_t requestId, const char* text);
+
+// Kinds of JavaScript dialog raised via JavaScriptDialogRequestedCallback.
+// Values must stay in sync with the C# OrionBackend.JavaScriptDialogType enum.
+namespace JavaScriptDialogType {
+    constexpr int32_t Alert        = 0;
+    constexpr int32_t Confirm      = 1;
+    constexpr int32_t Prompt       = 2;
+    constexpr int32_t BeforeUnload = 3;
+}
+
+// Called when the page runs alert()/confirm()/prompt() or its beforeunload
+// handler asks to confirm leaving. originUrl: the page's origin for display
+// (may be empty); message: the dialog text (empty for beforeunload, whose
+// text engines no longer show); defaultPrompt: prompt()'s default value.
+// Returns 1 when the embedder will resolve requestId exactly once via
+// RespondToJavaScriptDialog (it may show a dialog and answer later), 0 to
+// suppress the dialog (a background tab, or no UI): the engine then answers
+// with the cancel/dismiss result itself (beforeunload: leave the page).
+typedef int32_t(__cdecl* JavaScriptDialogRequestedCallback)(
+    int32_t dialogType, const wchar_t* originUrl, const wchar_t* message,
+    const wchar_t* defaultPrompt, int64_t requestId);
+
+// Called when a JavaScript dialog the embedder is showing became moot (the
+// page navigated or closed); the embedder dismisses its UI without calling
+// RespondToJavaScriptDialog (the request is already resolved).
+typedef void(__cdecl* JavaScriptDialogDismissedCallback)(int64_t requestId);
+
 // Callbacks supplied by the caller when creating a browser view.
 // Layout is mirrored by hand in C# (OrionBackend.BrowserCallbacks);
 // only append new fields at the end, and keep both sides in sync.
@@ -172,6 +212,9 @@ struct BrowserCallbacks
     CloseRequestedCallback closeRequested;
     AuthCredentialsRequestedCallback authCredentialsRequested;
     AudioStateChangedCallback audioStateChanged;
+    SelectedTextReceivedCallback selectedTextReceived;
+    JavaScriptDialogRequestedCallback javaScriptDialogRequested;
+    JavaScriptDialogDismissedCallback javaScriptDialogDismissed;
 };
 
 // ──────────────────────────────────────────────────────────────────────────

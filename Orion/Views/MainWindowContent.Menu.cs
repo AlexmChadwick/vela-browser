@@ -33,7 +33,7 @@ namespace Orion
             orion.Items.Add(Disabled(new MenuFlyoutItem { Text = "Settings for This Website...", KeyboardAcceleratorTextOverride = "Ctrl+Alt+," }));
             orion.Items.Add(new MenuFlyoutSeparator());
             orion.Items.Add(new MenuFlyoutItem { Text = "Reset Vela...", KeyboardAcceleratorTextOverride = "Shift+Ctrl+Backspace" });
-            ((MenuFlyoutItem)orion.Items[^1]).Click += (s, e) => ResetWindow.Show();
+            ((MenuFlyoutItem)orion.Items[^1]).Click += (s, e) => ResetWindow.Show(ViewModel.ActiveProfileId);
             var services = new MenuFlyoutSubItem { Text = "Services" };
             orion.Items.Add(services);
             orion.Items.Add(new MenuFlyoutSeparator());
@@ -104,7 +104,8 @@ namespace Orion
             file.Items.Add(Disabled(new MenuFlyoutItem { Text = "New Private Window", KeyboardAcceleratorTextOverride = "Ctrl+U" }));
             file.Items.Add(Disabled(new MenuFlyoutItem { Text = "New Focus Window", KeyboardAcceleratorTextOverride = "Ctrl+U" }));
             file.Items.Add(new MenuFlyoutSeparator());
-            file.Items.Add(Disabled(new MenuFlyoutItem { Text = "Open File...", KeyboardAcceleratorTextOverride = "Ctrl+O" }));
+            file.Items.Add(new MenuFlyoutItem { Text = "Open File...", KeyboardAcceleratorTextOverride = ShortcutText("OpenFile") });
+            ((MenuFlyoutItem)file.Items[^1]).Click += (s, e) => _ = ShowOpenFileDialog();
             file.Items.Add(new MenuFlyoutItem { Text = "Open Location...", KeyboardAcceleratorTextOverride = ShortcutText("FocusAddressBar") });
             ((MenuFlyoutItem)file.Items[^1]).Click += (s, e) => DispatcherQueue.TryEnqueue(() => _ = FocusAddressBar());
             file.Items.Add(Disabled(new MenuFlyoutItem { Text = "Save Window...", KeyboardAcceleratorTextOverride = "Ctrl+Shift+S" }));
@@ -156,17 +157,30 @@ namespace Orion
             // NOTE: not sure if we should include this menu at all; it probably must exist on macOS for reasons and I suppose
             // OrionGtk just copied it, most of the options definitely don't feel windows-native
             var edit = new MenuFlyoutSubItem { Text = "Edit" };
-            edit.Items.Add(Disabled(new MenuFlyoutItem { Text = "Undo", KeyboardAcceleratorTextOverride = "Ctrl+Z" }));
-            edit.Items.Add(Disabled(new MenuFlyoutItem { Text = "Redo", KeyboardAcceleratorTextOverride = "Ctrl+Y" }));
+            // Focus moves into the flyout once it shows; remember which XAML text box
+            // (if any) the edit commands are for.
+            menu.Opening += (s, e) => CaptureEditTarget();
+            edit.Items.Add(new MenuFlyoutItem { Text = "Undo", KeyboardAcceleratorTextOverride = "Ctrl+Z" });
+            ((MenuFlyoutItem)edit.Items[^1]).Click += (s, e) => ExecuteEditCommand(WebContextMenuCommand.Undo);
+            edit.Items.Add(new MenuFlyoutItem { Text = "Redo", KeyboardAcceleratorTextOverride = "Ctrl+Shift+Z" });
+            ((MenuFlyoutItem)edit.Items[^1]).Click += (s, e) => ExecuteEditCommand(WebContextMenuCommand.Redo);
             edit.Items.Add(new MenuFlyoutSeparator());
-            edit.Items.Add(Disabled(new MenuFlyoutItem { Text = "Cut", KeyboardAcceleratorTextOverride = "Ctrl+X" }));
-            edit.Items.Add(Disabled(new MenuFlyoutItem { Text = "Copy", KeyboardAcceleratorTextOverride = "Ctrl+C" }));
-            edit.Items.Add(Disabled(new MenuFlyoutItem { Text = "Copy Page URL", KeyboardAcceleratorTextOverride = "Ctrl+Shift+C" }));
-            edit.Items.Add(Disabled(new MenuFlyoutItem { Text = "Copy URL as Markdown", KeyboardAcceleratorTextOverride = "Ctrl+Alt+Shift+C" }));
-            edit.Items.Add(Disabled(new MenuFlyoutItem { Text = "Paste", KeyboardAcceleratorTextOverride = "Ctrl+V" }));
-            edit.Items.Add(Disabled(new MenuFlyoutItem { Text = "Paste and Match Style", KeyboardAcceleratorTextOverride = "Ctrl+Alt+Shift+V" }));
-            edit.Items.Add(Disabled(new MenuFlyoutItem { Text = "Delete" }));
-            edit.Items.Add(Disabled(new MenuFlyoutItem { Text = "Select All", KeyboardAcceleratorTextOverride = "Ctrl+A" }));
+            edit.Items.Add(new MenuFlyoutItem { Text = "Cut", KeyboardAcceleratorTextOverride = "Ctrl+X" });
+            ((MenuFlyoutItem)edit.Items[^1]).Click += (s, e) => ExecuteEditCommand(WebContextMenuCommand.Cut);
+            edit.Items.Add(new MenuFlyoutItem { Text = "Copy", KeyboardAcceleratorTextOverride = "Ctrl+C" });
+            ((MenuFlyoutItem)edit.Items[^1]).Click += (s, e) => ExecuteEditCommand(WebContextMenuCommand.Copy);
+            edit.Items.Add(new MenuFlyoutItem { Text = "Copy Page URL", KeyboardAcceleratorTextOverride = ShortcutText("CopyPageUrl") });
+            ((MenuFlyoutItem)edit.Items[^1]).Click += (s, e) => CopyPageUrl();
+            edit.Items.Add(new MenuFlyoutItem { Text = "Copy URL as Markdown", KeyboardAcceleratorTextOverride = ShortcutText("CopyUrlAsMarkdown") });
+            ((MenuFlyoutItem)edit.Items[^1]).Click += (s, e) => CopyUrlAsMarkdown();
+            edit.Items.Add(new MenuFlyoutItem { Text = "Paste", KeyboardAcceleratorTextOverride = "Ctrl+V" });
+            ((MenuFlyoutItem)edit.Items[^1]).Click += (s, e) => ExecuteEditCommand(WebContextMenuCommand.Paste);
+            edit.Items.Add(new MenuFlyoutItem { Text = "Paste and Match Style", KeyboardAcceleratorTextOverride = "Ctrl+Alt+Shift+V" });
+            ((MenuFlyoutItem)edit.Items[^1]).Click += (s, e) => ExecuteEditCommand(WebContextMenuCommand.PasteAndMatchStyle);
+            edit.Items.Add(new MenuFlyoutItem { Text = "Delete" });
+            ((MenuFlyoutItem)edit.Items[^1]).Click += (s, e) => ExecuteEditCommand(WebContextMenuCommand.Delete);
+            edit.Items.Add(new MenuFlyoutItem { Text = "Select All", KeyboardAcceleratorTextOverride = "Ctrl+A" });
+            ((MenuFlyoutItem)edit.Items[^1]).Click += (s, e) => ExecuteEditCommand(WebContextMenuCommand.SelectAll);
             edit.Items.Add(new MenuFlyoutSeparator());
             var find = new MenuFlyoutSubItem { Text = "Find" };
             find.Items.Add(new MenuFlyoutItem { Text = "Find", KeyboardAcceleratorTextOverride = ShortcutText("Find") });
@@ -175,14 +189,19 @@ namespace Orion
             ((MenuFlyoutItem)find.Items[^1]).Click += (s, e) => FindNext(forward: true);
             find.Items.Add(new MenuFlyoutItem { Text = "Find Previous", KeyboardAcceleratorTextOverride = ShortcutText("FindPrevious") });
             ((MenuFlyoutItem)find.Items[^1]).Click += (s, e) => FindNext(forward: false);
-            find.Items.Add(Disabled(new MenuFlyoutItem { Text = "Use Selection for Find", KeyboardAcceleratorTextOverride = "Ctrl+E" }));
-            find.Items.Add(Disabled(new MenuFlyoutItem { Text = "Jump to Selection", KeyboardAcceleratorTextOverride = "Ctrl+J" }));
+            find.Items.Add(new MenuFlyoutItem { Text = "Use Selection for Find", KeyboardAcceleratorTextOverride = ShortcutText("UseSelectionForFind") });
+            ((MenuFlyoutItem)find.Items[^1]).Click += (s, e) => UseSelectionForFind();
+            // Ctrl+J is Show Downloads here, so Jump to Selection has no shortcut.
+            find.Items.Add(new MenuFlyoutItem { Text = "Jump to Selection" });
+            ((MenuFlyoutItem)find.Items[^1]).Click += (s, e) => JumpToSelection();
             edit.Items.Add(find);
             var spelling = new MenuFlyoutSubItem { Text = "Spelling and Grammar" };
             spelling.Items.Add(Disabled(new MenuFlyoutItem { Text = "Show Spelling and Grammar", KeyboardAcceleratorTextOverride = "Ctrl+:" }));
             spelling.Items.Add(Disabled(new MenuFlyoutItem { Text = "Check Document Now", KeyboardAcceleratorTextOverride = "Ctrl+;" }));
             spelling.Items.Add(Disabled(new MenuFlyoutSeparator()));
-            spelling.Items.Add(Disabled(new MenuFlyoutItem { Text = "Check Spelling While Typing" }));
+            var checkSpelling = new ToggleMenuFlyoutItem { Text = "Check Spelling While Typing" };
+            ConfigureSpellingToggle(checkSpelling, menu);
+            spelling.Items.Add(checkSpelling);
             spelling.Items.Add(Disabled(new MenuFlyoutItem { Text = "Check Grammar With Spelling" }));
             spelling.Items.Add(Disabled(new MenuFlyoutItem { Text = "Correct Spelling Automatically" }));
             edit.Items.Add(spelling);

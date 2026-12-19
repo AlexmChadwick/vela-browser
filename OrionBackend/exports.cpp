@@ -539,6 +539,32 @@ extern "C" __declspec(dllexport) void ClearHistory(int64_t profile_id)
     while (!done) orion::tls_run_loop()->pump();
 }
 
+// Reset Vela: deletes stored settings rows so the defaults apply again on
+// the next launch (observers are not notified). scope: 1 = general settings
+// (everything except per-website settings), 2 = all per-website settings,
+// 3 = both, 4 = per-website page tweaks only.
+extern "C" __declspec(dllexport) void ResetProfileSettings(int64_t profile_id, int32_t scope)
+{
+    if (!g_core_api || profile_id == 0) return;
+    // LIKE patterns with a backslash escape: the underscores in the key names are literal.
+    const std::string websitePrefix = "settings::website::specific::%";
+    const std::string pageTweaks = "settings::website::specific::%::page\\_tweaks\\_%";
+    bool done = false;
+    auto finish = [&](orion::Error err) {
+        if (err)
+            orion::log_error("ResetProfileSettings: %s", err.message().c_str());
+        done = true;
+    };
+    switch (scope) {
+    case 1: g_core_api->delete_settings_matching(orion::ProfileId(profile_id), websitePrefix, true, finish); break;
+    case 2: g_core_api->delete_settings_matching(orion::ProfileId(profile_id), websitePrefix, false, finish); break;
+    case 3: g_core_api->delete_settings(orion::ProfileId(profile_id), finish); break;
+    case 4: g_core_api->delete_settings_matching(orion::ProfileId(profile_id), pageTweaks, false, finish); break;
+    default: return;
+    }
+    while (!done) orion::tls_run_loop()->pump();
+}
+
 extern "C" __declspec(dllexport) void DeleteHistoryEntries(const int64_t* ids, int count)
 {
     if (!g_core_api || count <= 0) return;

@@ -65,8 +65,13 @@ namespace Orion
             if (profileId == 0)
                 profileId = requestedProfile;  // InitOrionCore will surface the error
             App.StartupProfileId = profileId;
-            if (!SingleInstance.TryAcquire(profileId))
+            // The OS opens URLs/files with `Vela.exe "%1"` (see DefaultBrowser): a
+            // running instance receives them over the pipe, a fresh one opens
+            // them once its first window exists.
+            System.Collections.Generic.List<string> launchUrls = ExternalLaunch.UrlsFromArgs(args);
+            if (!SingleInstance.TryAcquire(profileId, launchUrls))
                 return;
+            App.StartupUrls.AddRange(launchUrls);
 
             // [STAThread] can't be used — it inits COM as STA before Main,
             // conflicting with CEF GPU subprocess which needs MTA.

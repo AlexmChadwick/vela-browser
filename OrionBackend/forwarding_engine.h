@@ -60,4 +60,11 @@ public:
     {
         ::respondToAuthCredentials(requestId, allow, username, password);
     }
+    void requestSelectedText(HWND hwnd, int64_t requestId) override { ::requestSelectedText(hwnd, requestId); }
+    void respondToJavaScriptDialog(int64_t requestId, bool accept, const wchar_t* userInput) override
+    {
+        ::respondToJavaScriptDialog(requestId, accept, userInput);
+    }
+    void setSpellCheck(bool enabled, const wchar_t* languages) override { ::setSpellCheck(enabled, languages); }
+    void clearWebsiteData(HWND hwnd, int32_t flags) override { ::clearWebsiteData(hwnd, flags); }
 };

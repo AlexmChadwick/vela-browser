@@ -137,6 +137,7 @@ namespace Orion
             webView.AuthCredentialsRequested += (host, port, isProxy, realm, requestId) =>
                 _ = DispatcherQueue.TryEnqueue(
                     () => ShowHttpAuthDialog(host, port, isProxy, realm, requestId));
+            JavaScriptDialogPresenter.Attach(webView, this, () => tab == ViewModel.ActiveTab);
             webView.InputFocus += json => OnAutofillInputFocus(webView, tab, json);
             webView.FormSubmit += json => OnAutofillFormSubmit(webView, tab, json);
             webView.ElementFullscreenChanged += isFullscreen =>

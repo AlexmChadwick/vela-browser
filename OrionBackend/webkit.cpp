@@ -45,6 +45,9 @@ public:
     void navigationStateChanged(bool canGoBack, bool canGoForward) override;
     void audioStateChanged(bool isPlayingAudio) override;
     void devToolsViewChanged(HWND devToolsHwnd) override;
+    void selectedTextReceived(int64_t requestId, const std::string& text) override;
+    bool javaScriptDialogRequested(int32_t dialogType, std::wstring originUrl,
+        std::wstring message, std::wstring defaultPrompt, int64_t requestId) override;
 
 	void setHwnd(HWND hwnd) { m_hwnd = hwnd; }
 	void setCallbacks(BrowserCallbacks callbacks) { m_callbacks = callbacks; }
@@ -187,6 +190,21 @@ bool BrowserTabContainer::authCredentialsRequested(std::wstring host, int32_t po
     return true;
 }
 
+void BrowserTabContainer::selectedTextReceived(int64_t requestId, const std::string& text)
+{
+    if (m_callbacks.selectedTextReceived)
+        m_callbacks.selectedTextReceived(requestId, text.c_str());
+}
+
+bool BrowserTabContainer::javaScriptDialogRequested(int32_t dialogType, std::wstring originUrl,
+    std::wstring message, std::wstring defaultPrompt, int64_t requestId)
+{
+    if (!m_callbacks.javaScriptDialogRequested)
+        return false;
+    return m_callbacks.javaScriptDialogRequested(dialogType, originUrl.c_str(),
+        message.c_str(), defaultPrompt.c_str(), requestId) != 0;
+}
+
 
 // Subclass proc that intercepts reserved browser shortcuts before WebKit processes them.
 // Reserved keys (e.g. Ctrl+T, Ctrl+W) are handled directly by the browser and never
@@ -317,6 +335,8 @@ void destroyBrowserView(HWND hwnd)
         // Continue (credential-less) any auth challenge still waiting on a
         // dialog for this view, so its network request resolves.
         cancelWebKitAuthChallengesForView(hwnd);
+        // Likewise answer (cancel) JavaScript dialogs the page is blocked on.
+        cancelWebKitJavaScriptDialogsForView(hwnd);
         DestroyWindow(hwnd);
         temp_browserWindows.erase(it);
     }
@@ -326,6 +346,7 @@ void destroyBrowserView(HWND hwnd)
 void cleanBrowserEngine()
 {
     cancelAllWebKitAuthChallenges();
+    cancelAllWebKitJavaScriptDialogs();
     for (auto& [hwnd, browserWindow] : temp_browserWindows)
     {
         DestroyWindow(hwnd);
@@ -442,6 +463,29 @@ void respondToAuthCredentials(int64_t requestId, bool allow,
     const wchar_t* username, const wchar_t* password)
 {
     respondToWebKitAuthChallenge(requestId, allow, username, password);
+}
+
+void requestSelectedText(HWND hwnd, int64_t requestId)
+{
+    auto it = temp_browserWindows.find(hwnd);
+    if (it == temp_browserWindows.end()) return;
+    static_cast<WebKitBrowserWindow*>(it->second.get())->requestSelectedText(requestId);
+}
+
+void respondToJavaScriptDialog(int64_t requestId, bool accept, const wchar_t* userInput)
+{
+    respondToWebKitJavaScriptDialog(requestId, accept, userInput);
+}
+
+// WebKit's Windows port has no spell-checker: TextChecker is the
+// notImplemented() stub (UIProcess/TextChecker.cpp), so nothing to toggle.
+void setSpellCheck(bool /*enabled*/, const wchar_t* /*languages*/) {}
+
+void clearWebsiteData(HWND hwnd, int32_t flags)
+{
+    auto it = temp_browserWindows.find(hwnd);
+    if (it == temp_browserWindows.end()) return;
+    static_cast<WebKitBrowserWindow*>(it->second.get())->clearWebsiteDataTypes(flags);
 }
 
 void executeJavaScript(HWND hwnd, const char* script)

@@ -851,6 +851,25 @@ void WebKitBrowserWindow::clearWebsiteData()
     WKWebsiteDataStoreRemoveLocalStorage(websiteDataStore, this, removeLocalStorageCallback);
 }
 
+void WebKitBrowserWindow::clearWebsiteDataTypes(int32_t flags)
+{
+    auto page = WKViewGetPage(m_view.get());
+    auto websiteDataStore = WKPageGetWebsiteDataStore(page);
+
+    if (flags & WebsiteDataType::Cookies)
+        clearCookies();
+    if (flags & WebsiteDataType::Cache) {
+        WKWebsiteDataStoreRemoveAllFetchCaches(websiteDataStore, this, removeAllFetchCachesCallback);
+        WKWebsiteDataStoreRemoveNetworkCache(websiteDataStore, this, removeNetworkCacheCallback);
+        WKWebsiteDataStoreRemoveMemoryCaches(websiteDataStore, this, removeMemoryCachesCallback);
+    }
+    if (flags & WebsiteDataType::Storage) {
+        WKWebsiteDataStoreRemoveAllServiceWorkerRegistrations(websiteDataStore, this, removeAllServiceWorkerRegistrationsCallback);
+        WKWebsiteDataStoreRemoveAllIndexedDatabases(websiteDataStore, this, removeAllIndexedDatabasesCallback);
+        WKWebsiteDataStoreRemoveLocalStorage(websiteDataStore, this, removeLocalStorageCallback);
+    }
+}
+
 static WebKitBrowserWindow& toWebKitBrowserWindow(const void *clientInfo)
 {
     return *const_cast<WebKitBrowserWindow*>(static_cast<const WebKitBrowserWindow*>(clientInfo));
@@ -979,6 +998,39 @@ void WebKitBrowserWindow::findInPage(const char* text, bool forward, bool findNe
 
     auto string = adoptWK(WKStringCreateWithUTF8CString(m_findText.c_str()));
     WKPageFindString(pageRef(), string.get(), options, kMaxFindMatches);
+}
+
+// Context for an async selection read. Weak: the window (and its client) may
+// be destroyed before the result arrives.
+struct SelectedTextContext
+{
+    std::weak_ptr<BrowserWindow> window;
+    int64_t requestId;
+};
+
+void WebKitBrowserWindow::requestSelectedText(int64_t requestId)
+{
+    auto page = pageRef();
+    if (!page) {
+        m_client.selectedTextReceived(requestId, std::string());
+        return;
+    }
+    auto* context = new SelectedTextContext { shared_from_this(), requestId };
+    auto script = adoptWK(WKStringCreateWithUTF8CString(
+        "(function() { var s = window.getSelection(); return s ? s.toString() : ''; })()"));
+    WKPageEvaluateJavaScriptInMainFrame(page, script.get(), context,
+        [](WKTypeRef result, WKErrorRef error, void* ctx) {
+            std::unique_ptr<SelectedTextContext> context(static_cast<SelectedTextContext*>(ctx));
+            std::shared_ptr<BrowserWindow> window = context->window.lock();
+            if (!window)
+                return;
+            std::string text;
+            if (!error && result && WKGetTypeID(result) == WKStringGetTypeID()) {
+                std::wstring wide = createString(static_cast<WKStringRef>(result));
+                text = createUTF8String(wide.c_str(), wide.length());
+            }
+            static_cast<WebKitBrowserWindow&>(*window).client().selectedTextReceived(context->requestId, text);
+        });
 }
 
 void WebKitBrowserWindow::stopFindInPage()
@@ -1522,6 +1574,9 @@ void WebKitBrowserWindow::executeContextMenuCommand(WebContextMenuCommand comman
     case WebContextMenuCommandPaste:     executeEditCommand("Paste"); break;
     case WebContextMenuCommandDelete:    executeEditCommand("Delete"); break;
     case WebContextMenuCommandSelectAll: executeEditCommand("SelectAll"); break;
+    case WebContextMenuCommandPasteAndMatchStyle: executeEditCommand("PasteAndMatchStyle"); break;
+    case WebContextMenuCommandReplaceMisspelling: break;  // WebKit on Windows has no spell-checker
+    case WebContextMenuCommandAddToDictionary:    break;
     case WebContextMenuCommandPrint:     break;  // print() unimplemented; the item is hidden via canPrint=0
     case WebContextMenuCommandSaveUrl:   downloadFromActiveContextMenu(arg); break;
     case WebContextMenuCommandInspectElement: launchInspector(); break;
@@ -1845,34 +1900,110 @@ WKRect WebKitBrowserWindow::getWindowFrame(WKPageRef, const void* clientInfo)
     return WKRectMake(rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top);
 }
 
+// JavaScript dialogs parked while the app shows its own dialog, resolved
+// exactly once via respondToWebKitJavaScriptDialog. The result listeners
+// arrive as borrowed callback parameters, so parking RETAINS them (the WKPtr
+// constructor, never adoptWK); WebKit cannot continue the page until one of
+// them is called.
+struct PendingWebKitJavaScriptDialog
+{
+    int32_t type = JavaScriptDialogType::Alert;
+    HWND viewHwnd = nullptr;
+    WKPtr<WKPageRunJavaScriptAlertResultListenerRef> alert;
+    WKPtr<WKPageRunJavaScriptConfirmResultListenerRef> confirm;
+    WKPtr<WKPageRunJavaScriptPromptResultListenerRef> prompt;
+};
+
+static std::unordered_map<int64_t, PendingWebKitJavaScriptDialog> s_pendingJavaScriptDialogs;
+static int64_t s_nextJavaScriptDialogId = 1;
+
+static void resolveWebKitJavaScriptDialog(PendingWebKitJavaScriptDialog& pending, bool accept, const wchar_t* userInput)
+{
+    switch (pending.type) {
+    case JavaScriptDialogType::Alert:
+        WKPageRunJavaScriptAlertResultListenerCall(pending.alert.get());
+        break;
+    case JavaScriptDialogType::Confirm:
+        WKPageRunJavaScriptConfirmResultListenerCall(pending.confirm.get(), accept);
+        break;
+    case JavaScriptDialogType::Prompt:
+        if (accept) {
+            WKPtr<WKStringRef> text = createWKString(userInput ? userInput : L"");
+            WKPageRunJavaScriptPromptResultListenerCall(pending.prompt.get(), text.get());
+        } else {
+            // A null string is prompt()'s cancel result.
+            WKPageRunJavaScriptPromptResultListenerCall(pending.prompt.get(), nullptr);
+        }
+        break;
+    }
+}
+
+void respondToWebKitJavaScriptDialog(int64_t requestId, bool accept, const wchar_t* userInput)
+{
+    auto node = s_pendingJavaScriptDialogs.extract(requestId);
+    if (node.empty())
+        return; // view already gone, or resolved by a lifecycle sweep
+    resolveWebKitJavaScriptDialog(node.mapped(), accept, userInput);
+}
+
+void cancelWebKitJavaScriptDialogsForView(HWND viewHwnd)
+{
+    std::erase_if(s_pendingJavaScriptDialogs, [viewHwnd](auto& entry) {
+        if (entry.second.viewHwnd != viewHwnd)
+            return false;
+        resolveWebKitJavaScriptDialog(entry.second, false, nullptr);
+        return true;
+    });
+}
+
+void cancelAllWebKitJavaScriptDialogs()
+{
+    for (auto& [id, pending] : s_pendingJavaScriptDialogs)
+        resolveWebKitJavaScriptDialog(pending, false, nullptr);
+    s_pendingJavaScriptDialogs.clear();
+}
+
+// Parks the dialog and asks the app to show it. The app may suppress it
+// (background tab) by declining, in which case the dismiss result is
+// delivered right here.
+static void raiseWebKitJavaScriptDialog(BrowserWindowClient& client, HWND viewHwnd, PendingWebKitJavaScriptDialog pending,
+    WKSecurityOriginRef securityOrigin, const std::wstring& message, const std::wstring& defaultPrompt)
+{
+    std::wstring origin = createString(adoptWK(WKSecurityOriginCopyToString(securityOrigin)).get());
+    int32_t type = pending.type;
+    pending.viewHwnd = viewHwnd;
+
+    int64_t requestId = s_nextJavaScriptDialogId++;
+    s_pendingJavaScriptDialogs[requestId] = std::move(pending);
+    if (client.javaScriptDialogRequested(type, origin, message, defaultPrompt, requestId))
+        return;
+    respondToWebKitJavaScriptDialog(requestId, false, nullptr);
+}
+
 void WebKitBrowserWindow::runJavaScriptAlert(WKPageRef, WKStringRef alertText, WKFrameRef, WKSecurityOriginRef securityOrigin, WKPageRunJavaScriptAlertResultListenerRef listener, const void* clientInfo)
 {
     auto& thisWindow = toWebKitBrowserWindow(clientInfo);
-    std::wstring title = L"Alert: ";
-    title += createString(adoptWK(WKSecurityOriginCopyToString(securityOrigin)).get());
-    auto text = createString(alertText);
-    MessageBox(thisWindow.m_hMainWnd, text.c_str(), title.c_str(), MB_OK);
-    WKPageRunJavaScriptAlertResultListenerCall(listener);
+    PendingWebKitJavaScriptDialog pending;
+    pending.type = JavaScriptDialogType::Alert;
+    pending.alert = WKPtr<WKPageRunJavaScriptAlertResultListenerRef>(listener);
+    raiseWebKitJavaScriptDialog(thisWindow.client(), thisWindow.hwnd(), std::move(pending), securityOrigin, createString(alertText), L"");
 }
 
 void WebKitBrowserWindow::runJavaScriptConfirm(WKPageRef, WKStringRef message, WKFrameRef, WKSecurityOriginRef securityOrigin, WKPageRunJavaScriptConfirmResultListenerRef listener, const void* clientInfo)
 {
     auto& thisWindow = toWebKitBrowserWindow(clientInfo);
-    std::wstring title = L"Confirm: ";
-    title += createString(adoptWK(WKSecurityOriginCopyToString(securityOrigin)).get());
-    auto text = createString(message);
-    bool result = MessageBox(thisWindow.m_hMainWnd, text.c_str(), title.c_str(), MB_OKCANCEL) == IDOK;
-    WKPageRunJavaScriptConfirmResultListenerCall(listener, result);
+    PendingWebKitJavaScriptDialog pending;
+    pending.type = JavaScriptDialogType::Confirm;
+    pending.confirm = WKPtr<WKPageRunJavaScriptConfirmResultListenerRef>(listener);
+    raiseWebKitJavaScriptDialog(thisWindow.client(), thisWindow.hwnd(), std::move(pending), securityOrigin, createString(message), L"");
 }
 
 void WebKitBrowserWindow::runJavaScriptPrompt(WKPageRef, WKStringRef message, WKStringRef defaultValue, WKFrameRef, WKSecurityOriginRef securityOrigin, WKPageRunJavaScriptPromptResultListenerRef listener, const void* clientInfo)
 {
     auto& thisWindow = toWebKitBrowserWindow(clientInfo);
-    std::wstring title = L"Prompt: ";
-    title += createString(adoptWK(WKSecurityOriginCopyToString(securityOrigin)).get());
-    auto text = createString(message);
-    text += L"\nDefault Value: " + createString(defaultValue);
-    MessageBox(thisWindow.m_hMainWnd, text.c_str(), title.c_str(), MB_OK);
-    WKPageRunJavaScriptPromptResultListenerCall(listener, defaultValue);
+    PendingWebKitJavaScriptDialog pending;
+    pending.type = JavaScriptDialogType::Prompt;
+    pending.prompt = WKPtr<WKPageRunJavaScriptPromptResultListenerRef>(listener);
+    raiseWebKitJavaScriptDialog(thisWindow.client(), thisWindow.hwnd(), std::move(pending), securityOrigin, createString(message),
+        defaultValue ? createString(defaultValue) : std::wstring());
 }
-

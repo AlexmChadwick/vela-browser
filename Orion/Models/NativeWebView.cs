@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace Orion
 {
@@ -137,6 +140,23 @@ namespace Orion
 
         /// <summary>Latest playing-audio state reported by the engine.</summary>
         public bool IsPlayingAudio { get; private set; }
+
+        /// <summary>
+        /// The page raised alert/confirm/prompt/beforeunload:
+        /// (type, originUrl, message, defaultPrompt, requestId). Return true
+        /// when the handler will resolve the request exactly once via
+        /// RespondToJavaScriptDialog (it may do so later); false suppresses
+        /// the dialog (the engine answers with the dismiss result). With no
+        /// handler subscribed dialogs are suppressed. Fires from inside an
+        /// engine callback — defer UI work to the next dispatcher tick.
+        /// </summary>
+        public event Func<OrionBackend.JavaScriptDialogType, string, string, string, long, bool>? JavaScriptDialogRequested;
+
+        /// <summary>
+        /// A dialog raised earlier became moot (the page navigated or the view
+        /// is being disposed): the handler dismisses its UI without responding.
+        /// </summary>
+        public event Action<long>? JavaScriptDialogDismissed;
 
         /// <summary>True while the page holds HTML5 element fullscreen.</summary>
         public bool IsElementFullscreen { get; private set; }
@@ -284,7 +304,72 @@ namespace Orion
                 else
                     OrionBackend.RespondToAuthCredentials(requestId, 0, null, null);
             },
+            SelectedTextReceived = (requestId, text) =>
+            {
+                if (_selectionRequests.Remove(requestId, out TaskCompletionSource<string>? pending))
+                    _ = pending.TrySetResult(text);
+            },
+            JavaScriptDialogRequested = (type, origin, message, defaultPrompt, requestId) =>
+            {
+                try
+                {
+                    _ = _pendingJavaScriptDialogs.Add(requestId);
+                    if (JavaScriptDialogRequested?.Invoke(
+                            (OrionBackend.JavaScriptDialogType)type, origin, message, defaultPrompt, requestId) == true)
+                        return 1;
+                }
+                catch (Exception ex)
+                {
+                    LogError($"JavaScriptDialogRequested handler failed: {ex}");
+                }
+                _ = _pendingJavaScriptDialogs.Remove(requestId);
+                return 0;
+            },
+            JavaScriptDialogDismissed = requestId =>
+            {
+                if (_pendingJavaScriptDialogs.Remove(requestId))
+                    JavaScriptDialogDismissed?.Invoke(requestId);
+            },
         };
+
+        private readonly Dictionary<long, TaskCompletionSource<string>> _selectionRequests = [];
+        private readonly HashSet<long> _pendingJavaScriptDialogs = [];
+        private static long s_nextSelectionRequestId;
+
+        /// <summary>
+        /// Resolves a dialog raised via JavaScriptDialogRequested exactly once.
+        /// accept: OK pressed (beforeunload: leave the page); userInput: prompt() text.
+        /// </summary>
+        public void RespondToJavaScriptDialog(long requestId, bool accept, string? userInput = null)
+        {
+            if (_pendingJavaScriptDialogs.Remove(requestId))
+                OrionBackend.RespondToJavaScriptDialog(requestId, accept ? 1 : 0, userInput);
+        }
+
+        /// <summary>
+        /// Reads the main frame's current selection (empty string when there is
+        /// none, the view cannot answer within two seconds, or it goes away).
+        /// </summary>
+        public async Task<string> GetSelectedTextAsync()
+        {
+            long requestId = Interlocked.Increment(ref s_nextSelectionRequestId);
+            var completion = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _selectionRequests[requestId] = completion;
+            OrionBackend.RequestSelectedText(Hwnd, requestId);
+            Task finished = await Task.WhenAny(completion.Task, Task.Delay(TimeSpan.FromSeconds(2)));
+            if (finished != completion.Task)
+            {
+                _ = _selectionRequests.Remove(requestId);
+                return "";
+            }
+            return completion.Task.Result;
+        }
+
+        /// <summary>
+        /// Runs an editing command (Undo, Cut, Copy, Paste, PasteAndMatchStyle,
+        /// Delete, SelectAll, ...) on the page's focused frame.
+        /// </summary>
+        public void ExecuteEditCommand(WebContextMenuCommand command) => ExecuteContextMenuCommand(command);
 
         private void SetDevToolsHwnd(Win32.HWND hwnd)
         {
@@ -428,6 +513,16 @@ namespace Orion
             // go of this view (CEF closes DevTools asynchronously), so report
             // the closure here while the delegates are still rooted.
             SetDevToolsHwnd(Win32.HWND.Zero);
+            // Dialogs still open for this view: close their UI (the engine
+            // answers them when the view is destroyed below).
+            foreach (long requestId in new List<long>(_pendingJavaScriptDialogs))
+            {
+                _ = _pendingJavaScriptDialogs.Remove(requestId);
+                JavaScriptDialogDismissed?.Invoke(requestId);
+            }
+            foreach (TaskCompletionSource<string> pending in _selectionRequests.Values)
+                _ = pending.TrySetResult("");
+            _selectionRequests.Clear();
             if (Hwnd != Win32.HWND.Zero)
                 OrionBackend.DestroyOrionWindow(Hwnd);
         }

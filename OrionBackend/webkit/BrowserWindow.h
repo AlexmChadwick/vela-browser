@@ -64,6 +64,14 @@ public:
     // the challenge credential-less.
     virtual bool authCredentialsRequested(std::wstring host, int32_t port,
         bool isProxy, std::wstring realm, int64_t requestId) { return false; }
+    // Result of a requestSelectedText call (empty text = no selection).
+    virtual void selectedTextReceived(int64_t requestId, const std::string& text) {}
+    // alert()/confirm()/prompt() (dialogType is a JavaScriptDialogType).
+    // Returns true when the client took ownership (it must resolve requestId
+    // exactly once via respondToWebKitJavaScriptDialog); false = suppressed,
+    // the caller answers with the dismiss result.
+    virtual bool javaScriptDialogRequested(int32_t dialogType, std::wstring originUrl,
+        std::wstring message, std::wstring defaultPrompt, int64_t requestId) { return false; }
     virtual void navigationStateChanged(bool canGoBack, bool canGoForward) {}
     // The page started or stopped producing audio (muted or not).
     virtual void audioStateChanged(bool isPlayingAudio) {}
