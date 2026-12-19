@@ -14,6 +14,7 @@ namespace Orion
         private static bool _minimumFontSizeEnabled;
         private static int _minimumFontSize;
         private static bool _javaScriptDisabled;
+        private static bool _spellCheckEnabled = true;
 
         /// <summary>
         /// settings::websites::popup_windows_default_setting_for_all_websites
@@ -29,6 +30,7 @@ namespace Orion
         private static OrionBackend.SettingChangedCallback? _sizeObserver;
         private static OrionBackend.SettingChangedCallback? _javaScriptObserver;
         private static OrionBackend.SettingChangedCallback? _popupObserver;
+        private static OrionBackend.SettingChangedCallback? _spellCheckObserver;
 
         internal static void Initialize(long profileId)
         {
@@ -89,6 +91,21 @@ namespace Orion
             _ = OrionBackend.AddSettingObserver(
                 "settings::websites::javascript_setting_for_all_websites", _javaScriptObserver);
 
+            // Spell-check while typing (Blink only; a no-op on WebKit, which has none).
+            _spellCheckEnabled = OrionBackend.GetBoolSetting(profileId,
+                "settings::browsing::check_spelling_while_typing", "settings::browsing",
+                "check_spelling_while_typing", true);
+            ApplySpellCheck();
+
+            _spellCheckObserver = (pid, _, newValue) =>
+            {
+                if (pid != _profileId) return;
+                _spellCheckEnabled = newValue == "1";
+                ApplySpellCheck();
+            };
+            _ = OrionBackend.AddSettingObserver(
+                "settings::browsing::check_spelling_while_typing", _spellCheckObserver);
+
             PopupWindowsMode = OrionBackend.GetIntSettingOrNull(profileId,
                 "settings::websites::popup_windows_default_setting_for_all_websites",
                 "settings::websites", "popup_windows_default_setting_for_all_websites");
@@ -109,6 +126,20 @@ namespace Orion
 
         private static void ApplyMinimumFontSize() =>
             OrionBackend.SetMinimumFontSize(_minimumFontSizeEnabled ? _minimumFontSize : 0);
+
+        // Dictionaries for the UI language (and the regional format when it
+        // differs); the engine skips languages it has no dictionary for.
+        private static void ApplySpellCheck()
+        {
+            var languages = new System.Collections.Generic.List<string>();
+            foreach (System.Globalization.CultureInfo culture in new[]
+                { System.Globalization.CultureInfo.CurrentUICulture, System.Globalization.CultureInfo.CurrentCulture })
+            {
+                if (culture.Name.Length > 0 && !languages.Contains(culture.Name))
+                    languages.Add(culture.Name);
+            }
+            OrionBackend.SetSpellCheck(_spellCheckEnabled ? 1 : 0, string.Join(',', languages));
+        }
 
         private static void ApplyJavaScriptEnabled() =>
             OrionBackend.SetJavaScriptEnabled(_javaScriptDisabled ? 0 : 1);
