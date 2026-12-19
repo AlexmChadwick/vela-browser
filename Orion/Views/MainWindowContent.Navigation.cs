@@ -421,15 +421,6 @@ namespace Orion
             // TODO: implement actual export when backend supports it
         }
 
-        private async System.Threading.Tasks.Task ShowExportBookmarksDialog()
-        {
-            StorageFile? file = await ShowSaveFilePickerAsync("bookmarks", "HTML", ".html");
-            if (file == null)
-                return;
-
-            // TODO: implement actual export when backend supports it
-        }
-
         private async System.Threading.Tasks.Task ShowImportPasswordsCsvDialog()
         {
             var picker = new FileOpenPicker
@@ -454,15 +445,6 @@ namespace Orion
                 : "Failed to import passwords.";
 
             await PopupDialog.ShowMessageAsync(this, "Import Passwords", message, closeButton: "OK");
-        }
-
-        private async System.Threading.Tasks.Task ShowExportPasswordsDialog()
-        {
-            StorageFile? file = await ShowSaveFilePickerAsync("passwords", "CSV", ".csv");
-            if (file == null)
-                return;
-
-            // TODO: implement actual export when backend supports it
         }
 
         private static void AddFolderNodes(
