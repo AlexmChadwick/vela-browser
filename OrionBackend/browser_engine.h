@@ -76,6 +76,10 @@ public:
     // result arrives via the view's snapshotTaken callback (nullptr/0 on
     // failure). Only reliable while the view is (or was just) visible.
     virtual void requestTabSnapshot(HWND hwnd, int32_t maxPixelWidth) = 0;
+    // Mutes or unmutes the view's audio output. The state is sticky for the
+    // view's lifetime (it survives navigations). Playing-audio reports via
+    // the audioStateChanged callback are unaffected by muting.
+    virtual void setAudioMuted(HWND hwnd, bool muted) = 0;
     // Pushes the embedder's effective UI appearance (drives CSS
     // prefers-color-scheme). Applied to every live and future view; web
     // content follows this value, not the OS.

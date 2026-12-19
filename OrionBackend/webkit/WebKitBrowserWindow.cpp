@@ -440,6 +440,7 @@ WebKitBrowserWindow::WebKitBrowserWindow(BrowserWindowClient& client, WKPageConf
     uiClient.createNewPage = createNewPage;
     uiClient.close = close;
     uiClient.didNotHandleKeyEvent = didNotHandleKeyEvent;
+    uiClient.isPlayingAudioDidChange = isPlayingAudioDidChange;
     uiClient.getWindowFrame = getWindowFrame;
     uiClient.runJavaScriptAlert = runJavaScriptAlert;
     uiClient.runJavaScriptConfirm = runJavaScriptConfirm;
@@ -1819,6 +1820,21 @@ void WebKitBrowserWindow::didNotHandleKeyEvent(WKPageRef, WKNativeEventPtr event
         GetKeyState(VK_MENU)    & 0x8000,
         GetKeyState(VK_SHIFT)   & 0x8000);
     thisWindow.m_client.unhandledKeyEvent(vkCode, modifiers);
+}
+
+void WebKitBrowserWindow::isPlayingAudioDidChange(WKPageRef page, const void* clientInfo)
+{
+    // WKPageIsPlayingAudio reports whether the page is producing sound, and
+    // stays true while the page is muted, so the tab keeps its indicator.
+    auto& thisWindow = toWebKitBrowserWindow(clientInfo);
+    thisWindow.m_client.audioStateChanged(WKPageIsPlayingAudio(page));
+}
+
+void WebKitBrowserWindow::setAudioMuted(bool muted)
+{
+    // Clearing the mask unmutes only audio output; capture-device mute flags
+    // are owned by the media permission flow, which never sets them here.
+    WKPageSetMuted(pageRef(), muted ? kWKMediaAudioMuted : kWKMediaNoneMuted);
 }
 
 WKRect WebKitBrowserWindow::getWindowFrame(WKPageRef, const void* clientInfo)

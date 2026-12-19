@@ -65,6 +65,8 @@ public:
     virtual bool authCredentialsRequested(std::wstring host, int32_t port,
         bool isProxy, std::wstring realm, int64_t requestId) { return false; }
     virtual void navigationStateChanged(bool canGoBack, bool canGoForward) {}
+    // The page started or stopped producing audio (muted or not).
+    virtual void audioStateChanged(bool isPlayingAudio) {}
     // The Web Inspector frontend view appeared (a hidden child HWND for the
     // client to host; repeated when it asks to be brought to the front) or
     // closed (nullptr).

@@ -48,6 +48,7 @@ public:
         ::findInPage(hwnd, text, forward, findNext);
     }
     void stopFindInPage(HWND hwnd, bool clearSelection) override { ::stopFindInPage(hwnd, clearSelection); }
+    void setAudioMuted(HWND hwnd, bool muted) override { ::setAudioMuted(hwnd, muted); }
     void requestTabSnapshot(HWND hwnd, int32_t maxPixelWidth) override { ::requestTabSnapshot(hwnd, maxPixelWidth); }
     void setUseDarkAppearance(bool useDarkAppearance) override { ::setUseDarkAppearance(useDarkAppearance); }
     void respondToMediaAccessPermission(int64_t requestId, bool allow) override

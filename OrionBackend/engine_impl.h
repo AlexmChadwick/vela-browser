@@ -58,6 +58,9 @@ void closeDevTools(HWND hwnd);
 void findInPage(HWND hwnd, const char* text, bool forward, bool findNext);
 // Ends the find session and hides match highlights.
 void stopFindInPage(HWND hwnd, bool clearSelection);
+// Mutes or unmutes the view's audio output; sticky for the view's lifetime.
+// Playing-audio reports (audioStateChanged) continue while muted.
+void setAudioMuted(HWND hwnd, bool muted);
 // Requests an async snapshot of the view's visible viewport (JPEG, at most
 // maxPixelWidth wide; 0 = native size). Result arrives via the view's
 // snapshotTaken callback; nullptr/0 on failure. Only reliable while the

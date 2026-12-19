@@ -43,6 +43,7 @@ public:
     bool authCredentialsRequested(std::wstring host, int32_t port,
         bool isProxy, std::wstring realm, int64_t requestId) override;
     void navigationStateChanged(bool canGoBack, bool canGoForward) override;
+    void audioStateChanged(bool isPlayingAudio) override;
     void devToolsViewChanged(HWND devToolsHwnd) override;
 
 	void setHwnd(HWND hwnd) { m_hwnd = hwnd; }
@@ -154,6 +155,12 @@ void BrowserTabContainer::navigationStateChanged(bool canGoBack, bool canGoForwa
 {
     if (m_callbacks.navigationStateChanged)
         m_callbacks.navigationStateChanged(canGoBack ? 1 : 0, canGoForward ? 1 : 0);
+}
+
+void BrowserTabContainer::audioStateChanged(bool isPlayingAudio)
+{
+    if (m_callbacks.audioStateChanged)
+        m_callbacks.audioStateChanged(isPlayingAudio ? 1 : 0);
 }
 
 void BrowserTabContainer::devToolsViewChanged(HWND devToolsHwnd)
@@ -491,6 +498,13 @@ void stopFindInPage(HWND hwnd, bool /*clearSelection*/)
     auto it = temp_browserWindows.find(hwnd);
     if (it == temp_browserWindows.end()) return;
     static_cast<WebKitBrowserWindow*>(it->second.get())->stopFindInPage();
+}
+
+void setAudioMuted(HWND hwnd, bool muted)
+{
+    auto it = temp_browserWindows.find(hwnd);
+    if (it == temp_browserWindows.end()) return;
+    static_cast<WebKitBrowserWindow*>(it->second.get())->setAudioMuted(muted);
 }
 
 void requestTabSnapshot(HWND hwnd, int32_t maxPixelWidth)

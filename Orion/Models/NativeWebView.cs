@@ -127,6 +127,17 @@ namespace Orion
         /// </summary>
         public event Action<string, int, bool, string, long>? AuthCredentialsRequested;
 
+        /// <summary>
+        /// Fired when the page starts (true) or stops (false) producing audio.
+        /// Keeps reporting true while the view is muted. Read IsPlayingAudio
+        /// after subscribing: the engine can report the first change during
+        /// construction, before any subscriber exists.
+        /// </summary>
+        public event Action<bool>? AudioStateChanged;
+
+        /// <summary>Latest playing-audio state reported by the engine.</summary>
+        public bool IsPlayingAudio { get; private set; }
+
         /// <summary>True while the page holds HTML5 element fullscreen.</summary>
         public bool IsElementFullscreen { get; private set; }
 
@@ -260,6 +271,11 @@ namespace Orion
             NavigationStateChanged = (canGoBack, canGoForward) =>
                 NavigationStateChanged?.Invoke(canGoBack != 0, canGoForward != 0),
             DevToolsViewChanged = SetDevToolsHwnd,
+            AudioStateChanged = isPlaying =>
+            {
+                IsPlayingAudio = isPlaying != 0;
+                AudioStateChanged?.Invoke(IsPlayingAudio);
+            },
             CloseRequested = () => CloseRequested?.Invoke(),
             AuthCredentialsRequested = (host, port, isProxy, realm, requestId) =>
             {
@@ -345,6 +361,9 @@ namespace Orion
         public void Resize(int width, int height) => OrionBackend.ResizeOrionWindow(Hwnd, width, height);
 
         public void SetUserAgent(string? userAgent) => OrionBackend.SetCustomUserAgent(Hwnd, userAgent);
+
+        /// <summary>Mutes or unmutes the page's audio output (sticky for this view).</summary>
+        public void SetAudioMuted(bool muted) => OrionBackend.SetAudioMuted(Hwnd, muted);
 
         public void ExecuteJavaScript(string script) => OrionBackend.ExecuteJavaScript(Hwnd, script);
 
