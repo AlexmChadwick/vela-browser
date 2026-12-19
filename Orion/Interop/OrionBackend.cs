@@ -127,7 +127,7 @@ namespace Orion
         public IntPtr VerificationCode;
     }
 
-    public static class OrionBackend
+    public static partial class OrionBackend
     {
         // Delegate definitions
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]

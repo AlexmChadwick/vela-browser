@@ -1259,6 +1259,23 @@ CoreApi::get_history_entries_by_query(GetHistoryEntryIdsQuery query, Cb<GetHisto
 }
 
 void
+CoreApi::get_history_suggestions(HistorySuggestionsQuery query, Cb<GetHistorySuggestionsReply> cb)
+{
+    auto suggestions = std::make_shared<std::vector<HistorySuggestionDto>>();
+
+    dispatch(on_disk_thread(), [guard=shared_from_this(),this,query,suggestions] {
+        VERIFY(m_profiles_db->get_history_suggestions(query, suggestions.get()));
+        SUCCEED();
+    }).then_or_error([cb=std::move(cb),suggestions](Error err) {
+        GetHistorySuggestionsReply reply{
+            .suggestions = *suggestions,
+            .err = err,
+        };
+        cb(std::move(reply));
+    });
+}
+
+void
 CoreApi::create_history_entry(CreateHistoryEntryQuery query, Cb<CreateHistoryEntryReply> cb)
 {
     auto entry_id = std::make_shared<HistoryEntryId>(HistoryEntryId(0));

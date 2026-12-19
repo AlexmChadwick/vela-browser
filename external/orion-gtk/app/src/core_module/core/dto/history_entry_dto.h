@@ -69,6 +69,27 @@ struct ProfileHistoryQuery {
     DTO_MEMBER(limit, int64_t, 0);
 };
 
+// Address-bar suggestions: history visits matching `text` (substring of the
+// address or the page title), aggregated per address.
+struct HistorySuggestionsQuery {
+    DTO_MEMBER(profile_id, ProfileId, ProfileId(0));
+    DTO_MEMBER(text, std::string);
+    DTO_MEMBER(limit, int64_t, 60);
+};
+
+struct HistorySuggestionDto {
+    DTO_MEMBER(address, std::string);
+    DTO_MEMBER(website, std::string);                 // title of the most recent visit
+    DTO_MEMBER(visit_count, int64_t, 0);
+    DTO_MEMBER(last_visited_at, UnixTimeUtc64, UnixTimeUtc64(0)); // unix seconds, UTC
+    DTO_MEMBER(entry_ids, std::vector<HistoryEntryId>); // every visit row of this address
+};
+
+struct GetHistorySuggestionsReply {
+    DTO_MEMBER(suggestions, std::vector<HistorySuggestionDto>);
+    DTO_MEMBER(err, Error);
+};
+
 struct HistoryEntriesChange {
     DTO_MEMBER(created, std::vector<HistoryEntryDto>);
     DTO_MEMBER(updated, std::vector<HistoryEntryDto>);

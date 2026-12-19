@@ -147,6 +147,66 @@ FROM history_entries, days
 }
 
 Error
+ProfilesDb::get_history_suggestions(const HistorySuggestionsQuery& query, std::vector<HistorySuggestionDto>* suggestions)
+{
+    if (query.profile_id == ProfileId(0)) {
+        RAISE(ErrorCode::argument, "profile_id is not set");
+    }
+    if (query.text.empty()) {
+        SUCCEED();
+    }
+
+    std::vector<DbVariant> args = {
+        query.profile_id.value,
+        Db::escape_like(query.text, '\\'),
+    };
+    int64_t limit = query.limit > 0 ? query.limit : 60;
+
+    // One row per address. website/last_visited_at come from the most recent
+    // visit (SQLite's bare-column-with-MAX() rule). The coarse "most visited
+    // first" order only decides which candidates reach the caller; the final
+    // ranking (frecency, match quality) happens there.
+    std::string sql = std::format(R"(
+        SELECT address, website, MAX(visited_at) AS last_visited_at,
+               COUNT(*) AS visit_count, GROUP_CONCAT(id) AS entry_ids
+        FROM history_entries
+        WHERE profile_id = ?1 AND length(address) > 0
+          AND (address LIKE '%' || ?2 || '%' ESCAPE '\'
+               OR website LIKE '%' || ?2 || '%' ESCAPE '\')
+        GROUP BY address
+        ORDER BY visit_count DESC, last_visited_at DESC
+        LIMIT {};
+    )", limit);
+
+    DbStmt stmt;
+    VERIFY(m_db->query(sql, args, &stmt));
+
+    while (stmt.next()) {
+        HistorySuggestionDto s{};
+        s.address = stmt.text("address");
+        s.website = stmt.text("website");
+        s.visit_count = stmt.integer("visit_count");
+        s.last_visited_at = UnixTimeUtc64(stmt.integer("last_visited_at"));
+
+        std::string ids = stmt.text("entry_ids");
+        size_t pos = 0;
+        while (pos < ids.size()) {
+            size_t comma = ids.find(',', pos);
+            if (comma == std::string::npos) {
+                comma = ids.size();
+            }
+            if (comma > pos) {
+                s.entry_ids.push_back(HistoryEntryId(std::stoll(ids.substr(pos, comma - pos))));
+            }
+            pos = comma + 1;
+        }
+        suggestions->emplace_back(std::move(s));
+    }
+    VERIFY(stmt.error());
+    SUCCEED();
+}
+
+Error
 ProfilesDb::get_nonempty_history_days(GetNonemptyHistoryDaysQuery query, std::vector<HistoryEntryDay>* days)
 {
     if (query.profile_id == ProfileId(0)) {
