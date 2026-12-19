@@ -69,7 +69,7 @@ REM re-searched, breaking reconfigures. We only get here when the core module
 REM hash changed, so a fresh configure costs little. -C is applied after the
 REM wipe, so the GUID seeds survive it.
 echo Configuring orion deps (common, sync, core_module)...
-cmake --fresh -S "%SOURCE_DIR%" -B "%BUILD_DIR%" -G "Visual Studio 18" ^
+cmake --fresh -S "%SOURCE_DIR%" -B "%BUILD_DIR%" -G "Visual Studio 18" -A x64 ^
     -C "%GUID_CACHE%" ^
     -DCMAKE_INSTALL_PREFIX="%INSTALL_DIR%" ^
     -DCMAKE_PREFIX_PATH="%~dp0vcpkg_installed\x64-windows" ^
