@@ -33,7 +33,7 @@ namespace Orion
             orion.Items.Add(Disabled(new MenuFlyoutItem { Text = "Settings for This Website...", KeyboardAcceleratorTextOverride = "Ctrl+Alt+," }));
             orion.Items.Add(new MenuFlyoutSeparator());
             orion.Items.Add(new MenuFlyoutItem { Text = "Reset Vela...", KeyboardAcceleratorTextOverride = "Shift+Ctrl+Backspace" });
-            ((MenuFlyoutItem)orion.Items[^1]).Click += (s, e) => ResetWindow.Show();
+            ((MenuFlyoutItem)orion.Items[^1]).Click += (s, e) => ResetWindow.Show(ViewModel.ActiveProfileId);
             var services = new MenuFlyoutSubItem { Text = "Services" };
             orion.Items.Add(services);
             orion.Items.Add(new MenuFlyoutSeparator());

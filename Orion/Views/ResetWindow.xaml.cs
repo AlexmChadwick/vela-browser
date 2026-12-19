@@ -24,11 +24,13 @@ namespace Orion
             _instance = null;
         }
 
-        public static void Show()
+        /// <param name="profileId">The profile to reset (the one this process hosts).</param>
+        public static void Show(long profileId)
         {
             if (_instance == null)
             {
                 _instance = new ResetWindow();
+                _instance.ResetContent.ProfileId = profileId;
                 _instance.Closed += (s, e) => _instance = null;
             }
 
