@@ -125,7 +125,8 @@ namespace Orion
             ((MenuFlyoutItem)file.Items[^1]).Click += (s, e) => _ = ShowExportAsPdfDialog();
             file.Items.Add(new MenuFlyoutSeparator());
             var importSub = new MenuFlyoutSubItem { Text = "Import From" };
-            importSub.Items.Add(Disabled(new MenuFlyoutItem { Text = "Bookmarks HTML File..." }));
+            importSub.Items.Add(new MenuFlyoutItem { Text = "Bookmarks HTML File..." });
+            ((MenuFlyoutItem)importSub.Items[^1]).Click += (s, e) => _ = ShowImportBookmarksHtmlDialog();
             importSub.Items.Add(new MenuFlyoutItem { Text = "Passwords CSV File..." });
             ((MenuFlyoutItem)importSub.Items[^1]).Click += (s, e) => _ = ShowImportPasswordsCsvDialog();
             file.Items.Add(importSub);

@@ -133,6 +133,10 @@ work under the Blink/CEF engine.
 - Bookmarks bar (toggle)
 - Add bookmark and folder from the current page
 - Recently bookmarked menu
+- Bookmark export to the standard bookmarks HTML format (File > Export)
+- Bookmark import from a bookmarks HTML file (Chrome, Edge, Firefox, Safari
+  exports); a file's bookmarks bar merges into the Bookmarks Bar, the rest goes
+  into an "Imported" folder, and duplicates are skipped
 
 **Reading list**
 - Add pages, mark read/unread, delete
@@ -150,6 +154,8 @@ work under the Blink/CEF engine.
 - Autofill of saved credentials into focused fields
 - "Never save for this site"
 - Import passwords from CSV
+- Export passwords to CSV (unencrypted-file warning plus Windows Hello / OS
+  credential re-verification when available)
 - Credentials encrypted with Windows DPAPI
 
 **Web extensions (WebKit only, partial)**
@@ -202,10 +208,9 @@ missing or only stubbed today. Many appear in the menu bar as disabled items.
 - Notes, page tweaks, QR codes, summarize-page
 
 **Import and export**
-- Bookmark export (the menu command is a stub)
-- Bookmark import from a bookmarks HTML file (disabled)
-- Password export to CSV (the menu command is a stub; import works)
 - "Export as PDF" (the dialog is a stub)
+- Importing bookmarks or passwords directly from an installed Chrome, Edge or
+  Firefox profile (only the HTML/CSV file imports exist)
 
 **Address bar**
 - Address-bar search suggestions / autocomplete are not wired. The search
