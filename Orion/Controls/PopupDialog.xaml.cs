@@ -110,6 +110,12 @@ namespace Orion
         private void CloseButton_Click(object sender, RoutedEventArgs e) => CloseWithResult(PopupDialogResult.Close);
 
         /// <summary>
+        /// Closes the dialog as if its close button was pressed — for hosts
+        /// whose reason to ask went away (e.g. the page navigated).
+        /// </summary>
+        public void Cancel() => CloseWithResult(PopupDialogResult.Close);
+
+        /// <summary>
         /// Shows a simple message dialog.
         /// </summary>
         public static async Task<PopupDialogResult> ShowMessageAsync(

@@ -122,6 +122,7 @@ namespace Orion
 
         private void WireWebViewEvents(NativeWebView webView)
         {
+            JavaScriptDialogPresenter.Attach(webView, this, () => true);
             webView.TitleChanged += title =>
             {
                 TitleBarText.Text = string.IsNullOrEmpty(title) ? "Popup" : title;
